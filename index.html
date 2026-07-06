@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LGS JTI Junior Girls — Inventory Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy:#1F3864;
+    --navy-deep:#152845;
+    --gold:#C99B3F;
+    --gold-light:#F3E3C0;
+    --cream:#FAF8F3;
+    --card:#FFFFFF;
+    --line:#E7E2D6;
+    --ink:#1E2430;
+    --muted:#7A8291;
+    --green:#2E7D53;
+    --green-bg:#E6F4EC;
+    --red:#C1443A;
+    --red-bg:#FBEAE8;
+    --radius:14px;
+    --shadow:0 2px 10px rgba(31,56,100,0.07);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:1100px;margin:0 auto;padding:0 0 60px;}
+
+  /* Login screen */
+  .login-overlay{
+    position:fixed; inset:0; background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);
+    display:flex; align-items:center; justify-content:center; z-index:999; padding:20px;
+  }
+  .login-card{
+    background:#fff; border-radius:18px; padding:32px 30px; width:100%; max-width:360px;
+    box-shadow:0 12px 40px rgba(0,0,0,0.25); text-align:center;
+  }
+  .login-card .crest{ margin:0 auto 14px; }
+  .login-card h2{ font-family:'Poppins',sans-serif; color:var(--navy-deep); margin:0 0 4px; font-size:19px; }
+  .login-card p.sub{ color:var(--muted); font-size:12.5px; margin:0 0 20px; }
+  .login-card input{
+    width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:10px;
+    font-size:14px; margin-bottom:12px; font-family:'Inter',sans-serif;
+  }
+  .login-card button{
+    width:100%; padding:11px; border:none; border-radius:10px; background:var(--navy);
+    color:#fff; font-weight:700; font-size:14px; cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  .login-card button:hover{ background:var(--navy-deep); }
+  .login-error{ color:var(--red); font-size:12.5px; margin:-4px 0 12px; min-height:14px; }
+  .user-badge{
+    display:flex; align-items:center; gap:10px; position:relative; z-index:1;
+    font-size:12px; color:#fff;
+  }
+  .user-badge b{ font-family:'Poppins',sans-serif; }
+  .user-badge .role-tag{
+    background:rgba(255,255,255,0.18); padding:2px 8px; border-radius:20px; font-size:10.5px; text-transform:uppercase; letter-spacing:.3px;
+  }
+  .user-badge .logout-link{ cursor:pointer; text-decoration:underline; opacity:0.85; }
+  .user-badge .logout-link:hover{ opacity:1; }
+
+  /* Header */
+  header.top{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);
+    color:#fff;
+    padding:22px 20px 0;
+    border-radius:0 0 22px 22px;
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  header.top::after{
+    content:"";
+    position:absolute; right:-60px; top:-60px;
+    width:220px; height:220px; border-radius:50%;
+    background:radial-gradient(circle, rgba(201,155,63,0.25), transparent 70%);
+  }
+  .brand{display:flex; align-items:center; gap:12px; position:relative; z-index:1;}
+  .crest{
+    width:44px;height:44px;border-radius:10px;
+    background:var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Poppins',sans-serif;font-weight:800;color:var(--navy-deep);
+    font-size:15px; flex:none;
+  }
+  .brand h1{font-family:'Poppins',sans-serif; font-size:16px; margin:0; letter-spacing:.8px;}
+  .brand p{margin:2px 0 0; font-size:12px; color:#C9D3E4; letter-spacing:.4px;}
+
+  .cat-tabs{display:flex; gap:6px; margin:18px 0 0; position:relative; z-index:1;}
+  .cat-tab{
+    flex:1; text-align:center; padding:11px 8px; border-radius:12px 12px 0 0;
+    font-family:'Poppins',sans-serif; font-weight:600; font-size:13px;
+    cursor:pointer; color:#C9D3E4; background:rgba(255,255,255,0.06);
+    border:1px solid transparent; border-bottom:none;
+    transition:all .15s ease;
+  }
+  .cat-tab.active{background:var(--cream); color:var(--navy-deep);}
+  .stat-strip{
+    display:flex; gap:10px; padding:14px 20px 18px; background:var(--cream);
+    position:relative; z-index:1; flex-wrap:wrap;
+  }
+  .stat-pill{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:8px 14px; font-size:12px; color:var(--muted); display:flex; gap:6px; align-items:baseline;
+    box-shadow:var(--shadow);
+  }
+  .stat-pill b{font-family:'Poppins',sans-serif; font-size:16px; color:var(--navy);}
+
+  /* Chip rows */
+  .chip-row{
+    display:flex; gap:8px; overflow-x:auto; padding:14px 20px 4px;
+    scrollbar-width:thin;
+  }
+  .chip-row::-webkit-scrollbar{height:5px;}
+  .chip-row::-webkit-scrollbar-thumb{background:var(--line); border-radius:10px;}
+  .chip{
+    flex:none; padding:8px 14px; border-radius:20px; font-size:13px; font-weight:600;
+    background:#fff; border:1px solid var(--line); color:var(--ink); cursor:pointer;
+    white-space:nowrap; transition:all .12s ease;
+  }
+  .chip.active{background:var(--navy); border-color:var(--navy); color:#fff;}
+  .chip.ghost{background:transparent; border-style:dashed; color:var(--muted);}
+  .chip.ghost:hover{color:var(--navy); border-color:var(--navy);}
+  .chip .x{margin-left:6px; opacity:.6;}
+  .chip .x:hover{opacity:1;}
+
+  .section-label{padding:10px 20px 2px; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:700;}
+
+  /* View toggle + search */
+  .toolbar{display:flex; gap:10px; padding:12px 20px; align-items:center; flex-wrap:wrap;}
+  .view-toggle{display:flex; flex-wrap:wrap; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden;}
+  .view-toggle button{
+    border:none; background:transparent; padding:9px 16px; font-size:13px; font-weight:600;
+    font-family:'Inter',sans-serif; cursor:pointer; color:var(--muted);
+  }
+  .view-toggle button.active{background:var(--navy); color:#fff;}
+  .search-box{
+    flex:1; min-width:150px; display:flex; align-items:center; gap:8px;
+    background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px;
+  }
+  .search-box input{border:none; outline:none; font-size:13px; width:100%; background:transparent; font-family:'Inter',sans-serif;}
+  .export-btn{
+    background:var(--gold); color:var(--navy-deep); border:none; border-radius:10px;
+    padding:9px 16px; font-weight:700; font-size:13px; cursor:pointer; font-family:'Inter',sans-serif;
+    display:flex; align-items:center; gap:6px; white-space:nowrap;
+    transition:filter .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .export-btn:hover{filter:brightness(1.05); transform:translateY(-1px); box-shadow:0 4px 10px rgba(31,56,100,0.15);}
+  .export-btn:active{transform:translateY(0);}
+
+  /* Manage view */
+  .loc-card{
+    background:var(--card); margin:6px 20px 16px; border-radius:var(--radius);
+    box-shadow:var(--shadow); border:1px solid var(--line); overflow:hidden;
+  }
+  .loc-card-head{
+    padding:14px 18px; display:flex; justify-content:space-between; align-items:center;
+    border-bottom:1px solid var(--line); background:linear-gradient(180deg,#fff,#FCFBF8);
+  }
+  .loc-card-head h3{margin:0; font-family:'Poppins',sans-serif; font-size:15px; color:var(--navy-deep);}
+  .loc-card-head .badge{
+    background:var(--gold-light); color:#8A6417; font-size:12px; font-weight:700;
+    padding:4px 10px; border-radius:20px;
+  }
+  .item-row{
+    display:flex; align-items:center; gap:10px; padding:10px 18px;
+    border-bottom:1px solid #F1EEE6;
+  }
+  .item-row:last-child{border-bottom:none;}
+  .item-icon{
+    width:32px;height:32px;border-radius:9px; flex:none;
+    background:var(--gold-light); display:flex; align-items:center; justify-content:center;
+    color:#8A6417;
+  }
+  .item-icon svg{width:17px;height:17px;}
+  .item-name{flex:1; font-size:13.5px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .stepper{display:flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:9px; overflow:hidden;}
+  .stepper button{
+    width:28px; height:28px; border:none; background:#fff; cursor:pointer; font-size:15px; color:var(--navy);
+    font-weight:700; display:flex; align-items:center; justify-content:center;
+  }
+  .stepper button:hover{background:var(--gold-light);}
+  .stepper input{
+    width:40px; text-align:center; border:none; border-left:1px solid var(--line); border-right:1px solid var(--line);
+    font-size:13px; font-weight:700; font-family:'Inter',sans-serif; padding:5px 0; color:var(--navy-deep);
+  }
+  .del-btn{
+    width:28px; height:28px; border-radius:8px; border:1px solid var(--red-bg); background:var(--red-bg);
+    color:var(--red); cursor:pointer; display:flex; align-items:center; justify-content:center; flex:none;
+  }
+  .del-btn:hover{background:var(--red); color:#fff;}
+
+  .add-item-row{
+    display:flex; gap:8px; padding:12px 18px; background:#FCFBF8; flex-wrap:wrap;
+  }
+  .add-item-row input{
+    border:1px solid var(--line); border-radius:9px; padding:8px 10px; font-size:13px; font-family:'Inter',sans-serif;
+  }
+  .add-item-row select{
+    border:1px solid var(--line); border-radius:9px; padding:8px 10px; font-size:13px; font-family:'Inter',sans-serif;
+    background:#fff; color:var(--ink);
+  }
+  .add-item-row select.name{flex:1; min-width:140px;}
+  .add-item-row input.name{flex:1; min-width:120px;}
+  .add-item-row input.qty{width:64px;}
+  .add-item-row button{
+    background:var(--green); color:#fff; border:none; border-radius:9px; padding:8px 16px;
+    font-weight:700; font-size:13px; cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  .add-item-row button:hover{filter:brightness(1.08);}
+
+  .empty-note{padding:24px 18px; text-align:center; color:var(--muted); font-size:13px;}
+
+  /* Overview table */
+  .overview-wrap{margin:6px 20px 16px; background:var(--card); border-radius:var(--radius); border:1px solid var(--line); box-shadow:var(--shadow); overflow:auto;}
+  table.matrix{border-collapse:collapse; width:100%; font-size:12.5px;}
+  table.matrix th, table.matrix td{padding:8px 10px; border-bottom:1px solid #F1EEE6; white-space:nowrap;}
+  table.matrix thead th{
+    position:sticky; top:0; background:var(--navy); color:#fff; font-family:'Poppins',sans-serif; font-weight:600; font-size:11.5px;
+    z-index:2;
+  }
+  table.matrix tbody th{
+    position:sticky; left:0; background:#fff; text-align:left; z-index:1; font-weight:700; color:var(--navy-deep);
+    border-right:1px solid var(--line);
+  }
+  table.matrix td{text-align:center; color:var(--ink);}
+  table.matrix tr:nth-child(even) td{background:#FBFAF7;}
+  table.matrix tfoot th, table.matrix tfoot td{
+    background:var(--gold-light); font-weight:700; color:#7A5A14; position:sticky; bottom:0;
+  }
+  .totcol{background:var(--gold-light)!important; font-weight:700; color:#7A5A14;}
+
+  .add-loc-form{display:flex; gap:8px; padding:0 20px 4px;}
+  .add-loc-form input{flex:1; border:1px solid var(--line); border-radius:9px; padding:8px 12px; font-size:13px; font-family:'Inter',sans-serif;}
+  .add-loc-form button{background:var(--navy); color:#fff; border:none; border-radius:9px; padding:8px 16px; font-weight:700; font-size:13px; cursor:pointer;}
+
+  .footer-note{text-align:center; color:var(--muted); font-size:11.5px; padding:20px; display:flex; flex-direction:column; gap:6px; align-items:center;}
+  .reset-link{color:var(--red); cursor:pointer; text-decoration:underline; font-size:11.5px;}
+
+  @media (max-width:600px){
+    .brand h1{font-size:14px;}
+    .stat-pill{flex:1; justify-content:center;}
+  }
+
+  /* Transaction modal */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(20,25,40,0.55); display:none;
+    align-items:center; justify-content:center; z-index:50; padding:16px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal-box{
+    background:#fff; border-radius:16px; max-width:420px; width:100%;
+    max-height:90vh; overflow-y:auto; box-shadow:0 10px 40px rgba(0,0,0,0.25);
+  }
+  .modal-head{
+    padding:16px 20px; background:linear-gradient(135deg,var(--navy),var(--navy-deep)); color:#fff;
+    border-radius:16px 16px 0 0;
+  }
+  .modal-head h3{margin:0; font-family:'Poppins',sans-serif; font-size:15px;}
+  .modal-head p{margin:4px 0 0; font-size:12px; color:#C9D3E4;}
+  .modal-body{padding:16px 20px; display:flex; flex-direction:column; gap:12px;}
+  .modal-field label{display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:.4px;}
+  .modal-field input, .modal-field select, .modal-field textarea{
+    width:100%; border:1px solid var(--line); border-radius:9px; padding:9px 11px; font-size:13.5px;
+    font-family:'Inter',sans-serif; background:#fff; color:var(--ink);
+  }
+  .modal-qtyrow{display:flex; gap:10px;}
+  .modal-qtyrow .modal-field{flex:1;}
+  .photo-drop{
+    border:1.5px dashed var(--line); border-radius:10px; padding:14px; text-align:center;
+    font-size:12.5px; color:var(--muted); cursor:pointer; background:#FCFBF8;
+  }
+  .photo-drop:hover{border-color:var(--gold);}
+  .photo-preview{max-width:100%; max-height:160px; border-radius:8px; margin-top:8px; display:none;}
+  .modal-actions{display:flex; gap:10px; padding:4px 20px 18px;}
+  .modal-actions button{
+    flex:1; border:none; border-radius:10px; padding:11px; font-weight:700; font-size:13.5px;
+    cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  .modal-cancel{background:#F1EEE6; color:var(--ink);}
+  .modal-save{background:var(--green); color:#fff;}
+
+  /* Log view */
+  .log-list{margin:6px 20px 16px;}
+  .log-entry{
+    background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow);
+    padding:12px 14px; margin-bottom:10px; display:flex; gap:12px; align-items:flex-start;
+  }
+  .log-thumb{width:52px; height:52px; border-radius:8px; object-fit:cover; flex:none; border:1px solid var(--line); cursor:pointer;}
+  .log-thumb-empty{width:52px; height:52px; border-radius:8px; background:var(--gold-light); flex:none; display:flex; align-items:center; justify-content:center; color:#8A6417; font-size:10px; text-align:center;}
+  .log-info{flex:1; min-width:0;}
+  .log-info .l-top{display:flex; justify-content:space-between; gap:8px; font-size:13px; font-weight:700; color:var(--navy-deep);}
+  .log-change.pos{color:var(--green);} .log-change.neg{color:var(--red);}
+  .log-info .l-meta{font-size:11.5px; color:var(--muted); margin-top:3px;}
+  .log-info .l-purpose{font-size:12.5px; margin-top:4px; color:var(--ink);}
+
+  .photo-zoom-overlay{position:fixed; inset:0; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:60; padding:20px;}
+  .photo-zoom-overlay.show{display:flex;}
+  .photo-zoom-overlay img{max-width:100%; max-height:100%; border-radius:8px;}
+</style>
+</head>
+<body>
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="crest">LGS</div>
+    <h2>LGS JTI Inventory</h2>
+    <p class="sub">Please sign in to continue</p>
+    <input type="text" id="loginUsername" placeholder="Username" autocomplete="username">
+    <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password">
+    <div class="login-error" id="loginError"></div>
+    <button onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="crest">LGS</div>
+      <div>
+        <h1>LGS JTI JUNIOR GIRLS</h1>
+        <p>Inventory Dashboard</p>
+      </div>
+    </div>
+    <div class="user-badge" id="userBadge" style="display:none;"></div>
+    <div class="cat-tabs" id="catTabs"></div>
+  </header>
+
+  <div class="stat-strip" id="statStrip"></div>
+
+  <div class="section-label">Block / Area</div>
+  <div class="chip-row" id="groupChips"></div>
+
+  <div class="section-label">Room / Location</div>
+  <div class="chip-row" id="locChips"></div>
+  <div class="add-loc-form" id="addLocForm" style="display:none;">
+    <input type="text" id="newLocInput" placeholder="New room / location name...">
+    <button onclick="addLocation()">+ Add Room</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="view-toggle">
+      <button id="btnDashboard" class="active" onclick="setView('dashboard')">Dashboard</button>
+      <button id="btnManage" onclick="setView('manage')">Manage</button>
+      <button id="btnOverview" onclick="setView('overview')">Overview</button>
+      <button id="btnLog" onclick="setView('log')">Log</button>
+      <button id="btnBlockEdit" onclick="setView('blockedit')">Block Edit</button>
+    </div>
+    <div class="search-box">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A8291" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" id="searchInput" placeholder="Search item..." oninput="renderMain()">
+    </div>
+    <select id="yearFilter" onchange="renderMain()" style="border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-size:13px; font-family:'Inter',sans-serif; background:#fff;"></select>
+    <button class="export-btn" style="background:#fff;border:1px solid var(--line);color:var(--navy-deep);" onclick="printStockReport()">🖶 Print Stock</button>
+    <button class="export-btn" style="background:#fff;border:1px solid var(--line);color:var(--navy-deep);" onclick="printYearlyLog()">🖶 Print Log</button>
+    <button class="export-btn" id="importBtn" onclick="document.getElementById('importFile').click()" style="background:#fff;border:1px solid var(--line);color:var(--navy-deep);">⬆ Import Excel</button>
+    <input type="file" id="importFile" accept=".xlsx,.xls" style="display:none;" onchange="importExcel(this.files[0])">
+    <button class="export-btn" onclick="exportExcel()">⬇ Export Excel</button>
+  </div>
+
+  <div id="mainArea"></div>
+
+  <div class="modal-overlay" id="txModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="txModalTitle">Record Entry</h3>
+        <p id="txModalSub">Item · Room</p>
+      </div>
+      <div class="modal-body">
+        <div class="modal-qtyrow">
+          <div class="modal-field">
+            <label>Quantity Change</label>
+            <input type="number" id="txChange" value="1">
+          </div>
+          <div class="modal-field">
+            <label>Date</label>
+            <input type="date" id="txDate">
+          </div>
+        </div>
+        <div class="modal-field">
+          <label>Purpose</label>
+          <select id="txPurposeSelect" onchange="onTxPurposeChange()">
+            <option>Purchased — New Stock</option>
+            <option>Damaged / Faulty — Removed</option>
+            <option>Repaired / Replaced</option>
+            <option>Transferred to Another Room</option>
+            <option>Routine Adjustment</option>
+            <option value="__other__">Other (type below)</option>
+          </select>
+          <input type="text" id="txPurposeOther" placeholder="Type purpose..." style="display:none; margin-top:8px;">
+        </div>
+        <div class="modal-field">
+          <label>Bill / Photo (optional)</label>
+          <div class="photo-drop" onclick="document.getElementById('txPhotoInput').click()">📷 Tap to take photo or choose from gallery</div>
+          <input type="file" id="txPhotoInput" accept="image/*" style="display:none;" onchange="onTxPhotoSelected(this.files[0])">
+          <img id="txPhotoPreview" class="photo-preview">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-cancel" onclick="closeTxModal()">Cancel</button>
+        <button class="modal-save" onclick="confirmTxModal()">Save Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="userMgmtModal">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-head">
+        <h3>Manage Users</h3>
+        <p>Add or remove Admin / Electrician accounts</p>
+      </div>
+      <div class="modal-body">
+        <div id="userMgmtError" style="color:var(--red); font-size:12.5px; display:none;"></div>
+        <div id="userMgmtList" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;"></div>
+        <hr style="border:none; border-top:1px solid var(--line); margin:4px 0;">
+        <div class="modal-field">
+          <label>Full Name</label>
+          <input type="text" id="newUserName" placeholder="e.g. Ali Raza">
+        </div>
+        <div class="modal-qtyrow">
+          <div class="modal-field">
+            <label>Username</label>
+            <input type="text" id="newUserUsername" placeholder="e.g. ali_electric">
+          </div>
+          <div class="modal-field">
+            <label>Password</label>
+            <input type="text" id="newUserPassword" placeholder="Set a password">
+          </div>
+        </div>
+        <div class="modal-field">
+          <label>Role</label>
+          <select id="newUserRole">
+            <option value="electrician">Electrician</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-cancel" onclick="closeUserManager()">Close</button>
+        <button class="modal-save" onclick="submitNewUser()">+ Add User</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="photo-zoom-overlay" id="photoZoom" onclick="if(event.target===this) this.classList.remove('show')">
+    <div id="photoZoomCard" style="background:#fff; border-radius:14px; max-width:420px; width:100%; max-height:90vh; overflow-y:auto;"></div>
+  </div>
+
+  <div class="footer-note">
+    <span id="syncStatus">☁ Connecting…</span>
+    <span>Saved on this device · <span id="lastSaved">—</span> · <span class="reset-link" onclick="manualSync()">Sync Now</span></span>
+    <span class="reset-link" onclick="resetData()">Reset to original data</span>
+  </div>
+</div>
+
+<script>
+const SEED = {"IT Inventory": {"groups": [{"name": "IT Areas", "locations": [{"name": "Class 1 section A to R", "items": [{"name": "C.P.U.", "qty": 16}, {"name": "Keyboard", "qty": 15}, {"name": "Power Cable", "qty": 15}, {"name": "VGA Cable / HDMI", "qty": 15}, {"name": "Mouse", "qty": 15}, {"name": "LCD (32)", "qty": 16}]}, {"name": "Class 2 section A to R", "items": [{"name": "C.P.U.", "qty": 15}, {"name": "Keyboard", "qty": 15}, {"name": "Power Cable", "qty": 15}, {"name": "VGA Cable / HDMI", "qty": 15}, {"name": "Mouse", "qty": 15}, {"name": "LCD (32)", "qty": 15}]}, {"name": "Class 3 section A to F", "items": [{"name": "C.P.U.", "qty": 6}, {"name": "Keyboard", "qty": 6}, {"name": "Power Cable", "qty": 6}, {"name": "VGA Cable / HDMI", "qty": 6}, {"name": "Mouse", "qty": 6}, {"name": "LCD (32)", "qty": 6}]}, {"name": "Class 4 section A to F", "items": [{"name": "C.P.U.", "qty": 6}, {"name": "Keyboard", "qty": 6}, {"name": "Power Cable", "qty": 6}, {"name": "VGA Cable / HDMI", "qty": 6}, {"name": "Mouse", "qty": 6}, {"name": "LCD (32)", "qty": 6}, {"name": "Scanner", "qty": 1}]}, {"name": "Class 5 section A to F", "items": [{"name": "C.P.U.", "qty": 6}, {"name": "Keyboard", "qty": 6}, {"name": "Power Cable", "qty": 6}, {"name": "VGA Cable / HDMI", "qty": 6}, {"name": "Mouse", "qty": 6}, {"name": "LCD (32)", "qty": 6}]}, {"name": "IT lab 1", "items": [{"name": "C.P.U.", "qty": 30}, {"name": "Keyboard", "qty": 30}, {"name": "Power Cable", "qty": 62}, {"name": "VGA Cable / HDMI", "qty": 31}, {"name": "Mouse", "qty": 31}, {"name": "Headphones", "qty": 10}, {"name": "LCD (17 to 19)", "qty": 30}, {"name": "D-Link /24port", "qty": 3}]}, {"name": "IT lab 2", "items": [{"name": "C.P.U.", "qty": 30}, {"name": "Keyboard", "qty": 30}, {"name": "Power Cable", "qty": 62}, {"name": "VGA Cable / HDMI", "qty": 31}, {"name": "Mouse", "qty": 31}, {"name": "Headphones", "qty": 10}, {"name": "LCD (17 to 19)", "qty": 30}, {"name": "D-Link /24port", "qty": 2}]}, {"name": "STAFF ROOM 1", "items": [{"name": "C.P.U.", "qty": 6}, {"name": "Keyboard", "qty": 6}, {"name": "Power Cable", "qty": 13}, {"name": "VGA Cable / HDMI", "qty": 6}, {"name": "Mouse", "qty": 6}, {"name": "LCD (24)", "qty": 6}, {"name": "Network switch 8 port", "qty": 2}]}, {"name": "STAFF ROOM 2-3", "items": [{"name": "C.P.U.", "qty": 6}, {"name": "Keyboard", "qty": 6}, {"name": "Power Cable", "qty": 13}, {"name": "VGA Cable / HDMI", "qty": 6}, {"name": "Mouse", "qty": 6}, {"name": "LCD (24)", "qty": 6}, {"name": "Network switch 8 port", "qty": 2}]}, {"name": "STAFF ROOM 4-5", "items": [{"name": "C.P.U.", "qty": 7}, {"name": "Keyboard", "qty": 7}, {"name": "Power Cable", "qty": 14}, {"name": "VGA Cable / HDMI", "qty": 7}, {"name": "Mouse", "qty": 7}, {"name": "LCD (24)", "qty": 7}, {"name": "Network switch 8 port", "qty": 2}]}, {"name": "LIBRARY 12", "items": [{"name": "C.P.U.", "qty": 1}, {"name": "Keyboard", "qty": 1}, {"name": "Power Cable", "qty": 2}, {"name": "VGA Cable / HDMI", "qty": 1}, {"name": "Mouse", "qty": 1}, {"name": "LCD (24)", "qty": 1}]}, {"name": "LIBRARY 3-5 / Research Centre", "items": [{"name": "C.P.U.", "qty": 11}, {"name": "Keyboard", "qty": 11}, {"name": "Power Cable", "qty": 24}, {"name": "VGA Cable / HDMI", "qty": 11}, {"name": "Mouse", "qty": 11}, {"name": "Scanner", "qty": 1}, {"name": "LCD (24)", "qty": 11}, {"name": "Network switch 8 port", "qty": 1}, {"name": "Printer", "qty": 1}, {"name": "D-Link 16 port", "qty": 1}]}, {"name": "Files Office", "items": [{"name": "C.P.U.", "qty": 2}, {"name": "Keyboard", "qty": 2}, {"name": "Power Cable", "qty": 4}, {"name": "VGA Cable / HDMI", "qty": 2}, {"name": "Mouse", "qty": 2}, {"name": "Headphones", "qty": 1}, {"name": "D-Link /24port", "qty": 1}, {"name": "LCD (24)", "qty": 2}, {"name": "Printer", "qty": 1}]}, {"name": "COUNSELLOR Office 1 & 2", "items": [{"name": "C.P.U.", "qty": 2}, {"name": "Keyboard", "qty": 2}, {"name": "Power Cable", "qty": 5}, {"name": "VGA Cable / HDMI", "qty": 2}, {"name": "Mouse", "qty": 2}, {"name": "Headphones", "qty": 1}, {"name": "LCD (17 to 19)", "qty": 2}, {"name": "Printer", "qty": 1}, {"name": "Network switch 5 port", "qty": 1}, {"name": "Webcam", "qty": 1}]}, {"name": "IT Office", "items": [{"name": "C.P.U.", "qty": 7}, {"name": "Keyboard", "qty": 7}, {"name": "Power Cable", "qty": 25}, {"name": "VGA Cable / HDMI", "qty": 6}, {"name": "Mouse", "qty": 6}, {"name": "LCD (32)", "qty": 1}, {"name": "Scanner", "qty": 1}, {"name": "Headphones", "qty": 2}, {"name": "D-Link /24port", "qty": 3}, {"name": "LCD (24)", "qty": 7}, {"name": "Network switch 5 port", "qty": 3}, {"name": "Laptop", "qty": 2}, {"name": "Server", "qty": 3}]}, {"name": "COORDINATORS & Key Teachers", "items": [{"name": "C.P.U.", "qty": 11}, {"name": "Keyboard", "qty": 11}, {"name": "Power Cable", "qty": 22}, {"name": "VGA Cable / HDMI", "qty": 11}, {"name": "Mouse", "qty": 11}, {"name": "Headphones", "qty": 11}, {"name": "D-Link /24port", "qty": 2}, {"name": "LCD (24)", "qty": 11}, {"name": "Network switch 8 port", "qty": 1}, {"name": "Printer", "qty": 10}, {"name": "Network switch 5 port", "qty": 5}, {"name": "Webcam", "qty": 8}, {"name": "Speaker (C.P.U.)", "qty": 1}]}, {"name": "SKILLS", "items": [{"name": "C.P.U.", "qty": 1}, {"name": "Keyboard", "qty": 1}, {"name": "Power Cable", "qty": 2}, {"name": "VGA Cable / HDMI", "qty": 1}, {"name": "Mouse", "qty": 1}, {"name": "LCD (17 to 19)", "qty": 1}, {"name": "Network switch 5 port", "qty": 1}, {"name": "Webcam", "qty": 1}]}, {"name": "ART ROOM", "items": [{"name": "C.P.U.", "qty": 2}, {"name": "Keyboard", "qty": 2}, {"name": "Power Cable", "qty": 4}, {"name": "VGA Cable / HDMI", "qty": 2}, {"name": "Mouse", "qty": 2}, {"name": "LCD (32)", "qty": 2}, {"name": "LCD (17 to 19)", "qty": 2}]}, {"name": "Accounts Office", "items": [{"name": "C.P.U.", "qty": 3}, {"name": "Keyboard", "qty": 3}, {"name": "Power Cable", "qty": 6}, {"name": "VGA Cable / HDMI", "qty": 3}, {"name": "Mouse", "qty": 5}, {"name": "Headphones", "qty": 1}, {"name": "LCD (24)", "qty": 2}, {"name": "Printer", "qty": 1}, {"name": "D-Link 16 port", "qty": 1}, {"name": "WIFI/Routers", "qty": 1}]}, {"name": "Reception Office", "items": [{"name": "C.P.U.", "qty": 1}, {"name": "Keyboard", "qty": 1}, {"name": "Power Cable", "qty": 2}, {"name": "VGA Cable / HDMI", "qty": 1}, {"name": "Mouse", "qty": 1}, {"name": "Headphones", "qty": 1}, {"name": "LCD (24)", "qty": 1}, {"name": "Network switch 8 port", "qty": 1}]}, {"name": "Liaison Office", "items": [{"name": "C.P.U.", "qty": 1}, {"name": "Keyboard", "qty": 1}, {"name": "Power Cable", "qty": 2}, {"name": "VGA Cable / HDMI", "qty": 1}, {"name": "Mouse", "qty": 1}, {"name": "Headphones", "qty": 1}, {"name": "LCD (24)", "qty": 1}, {"name": "Network switch 8 port", "qty": 1}, {"name": "Printer", "qty": 1}]}, {"name": "Front Office", "items": [{"name": "C.P.U.", "qty": 1}, {"name": "Keyboard", "qty": 1}, {"name": "Power Cable", "qty": 2}, {"name": "VGA Cable / HDMI", "qty": 1}, {"name": "Mouse", "qty": 1}, {"name": "LCD (32)", "qty": 1}, {"name": "LCD (24)", "qty": 1}, {"name": "Network switch 8 port", "qty": 1}, {"name": "Printer", "qty": 2}]}, {"name": "Teacher Attendance System", "items": [{"name": "C.P.U.", "qty": 1}, {"name": "Keyboard", "qty": 1}, {"name": "Power Cable", "qty": 1}, {"name": "VGA Cable / HDMI", "qty": 1}, {"name": "Mouse", "qty": 1}, {"name": "Scanner", "qty": 2}, {"name": "LCD (17 to 19)", "qty": 1}, {"name": "Network switch 8 port", "qty": 1}]}, {"name": "Gate System & Students Attendance System", "items": [{"name": "C.P.U.", "qty": 7}, {"name": "Keyboard", "qty": 7}, {"name": "Power Cable", "qty": 14}, {"name": "VGA Cable / HDMI", "qty": 7}, {"name": "Mouse", "qty": 7}, {"name": "LCD (32)", "qty": 1}, {"name": "LCD (17 to 19)", "qty": 5}, {"name": "Network switch 5 port", "qty": 3}, {"name": "WIFI/Routers", "qty": 1}, {"name": "Gate Scanner", "qty": 12}]}, {"name": "Sports room", "items": [{"name": "C.P.U.", "qty": 1}, {"name": "Keyboard", "qty": 1}, {"name": "Power Cable", "qty": 2}, {"name": "VGA Cable / HDMI", "qty": 1}, {"name": "Mouse", "qty": 1}, {"name": "LCD (17 to 19)", "qty": 1}]}, {"name": "Main Hall", "items": [{"name": "Power Cable", "qty": 2}, {"name": "VGA Cable / HDMI", "qty": 2}, {"name": "Network switch 5 port", "qty": 1}, {"name": "WIFI/Routers", "qty": 1}, {"name": "Projector", "qty": 1}]}, {"name": "Corridors", "items": [{"name": "D-Link /24port", "qty": 7}, {"name": "Network switch 8 port", "qty": 1}, {"name": "D-Link 16 port", "qty": 1}, {"name": "Network switch 5 port", "qty": 1}, {"name": "WIFI/Routers", "qty": 6}]}]}]}, "Electrician Inventory": {"groups": [{"name": "Block 1 - Ground Floor", "locations": [{"name": "Students Bath Room", "items": [{"name": "Ceiling Fan", "qty": 1}, {"name": "LED Bulb", "qty": 3}]}, {"name": "Store", "items": [{"name": "Tube light", "qty": 1}, {"name": "Bracket Fan", "qty": 1}, {"name": "LED Bulb", "qty": 1}]}, {"name": "1-F", "items": [{"name": "Ceiling Fan", "qty": 4}, {"name": "Tube light", "qty": 4}, {"name": "AC Gree 1.5 Ton", "qty": 2}, {"name": "LED TV", "qty": 1}]}, {"name": "1-G", "items": [{"name": "Ceiling Fan", "qty": 5}, {"name": "Tube light", "qty": 4}, {"name": "AC Gree 1.5 Ton", "qty": 2}, {"name": "LED TV", "qty": 1}]}, {"name": "1-E", "items": [{"name": "Ceiling Fan", "qty": 4}, {"name": "Tube light", "qty": 4}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}]}, {"name": "1-D", "items": [{"name": "Ceiling Fan", "qty": 5}, {"name": "Tube light", "qty": 4}, {"name": "AC Gree 1.5 Ton", "qty": 2}, {"name": "LED TV", "qty": 1}]}, {"name": "Reception (Miss Hira)", "items": [{"name": "Ceiling Fan", "qty": 1}, {"name": "Tube light", "qty": 1}, {"name": "Mitsubishi 1.5 Ton (Inverter)", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Camera", "qty": 1}, {"name": "Phone Exchange", "qty": 1}]}, {"name": "Chief Administrator Office", "items": [{"name": "Ceiling Fan", "qty": 2}, {"name": "Tube light", "qty": 1}, {"name": "LED TV", "qty": 3}, {"name": "Mitsubishi 1.5 Ton (Inverter)", "qty": 1}, {"name": "Phone Set", "qty": 3}, {"name": "Camera", "qty": 1}, {"name": "LED Square Light", "qty": 4}, {"name": "DVR", "qty": 3}, {"name": "Sound Mixer", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "UPS", "qty": 2}, {"name": "Battery", "qty": 2}, {"name": "Bell Timer", "qty": 1}]}, {"name": "Principal Office", "items": [{"name": "Ceiling Fan", "qty": 2}, {"name": "Tube light", "qty": 2}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "LED Square Light", "qty": 4}, {"name": "Exhaust Fan", "qty": 1}]}, {"name": "Conference Room", "items": [{"name": "AC Gree 1.5 Ton", "qty": 2}, {"name": "Sound Mixer", "qty": 1}, {"name": "Speaker", "qty": 2}]}, {"name": "1-A", "items": [{"name": "Ceiling Fan", "qty": 5}, {"name": "Tube light", "qty": 4}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}]}, {"name": "1-B", "items": [{"name": "Ceiling Fan", "qty": 4}, {"name": "Tube light", "qty": 4}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}]}, {"name": "1-C", "items": [{"name": "Ceiling Fan", "qty": 5}, {"name": "Tube light", "qty": 4}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}]}, {"name": "Kitchen", "items": [{"name": "Ceiling Fan", "qty": 1}, {"name": "Tube light", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Camera", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}, {"name": "Microwave Oven", "qty": 1}, {"name": "Fridge", "qty": 1}]}, {"name": "Students Bathroom", "items": [{"name": "Ceiling Fan", "qty": 1}, {"name": "LED Bulb", "qty": 1}]}, {"name": "Corridor", "items": [{"name": "Ceiling Fan", "qty": 6}, {"name": "LED Bulb", "qty": 5}, {"name": "Tube light", "qty": 13}, {"name": "LED TV", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Camera", "qty": 5}, {"name": "Sound Mixer", "qty": 1}, {"name": "UPS", "qty": 1}, {"name": "Battery", "qty": 4}, {"name": "Speaker", "qty": 3}, {"name": "Water Cooler", "qty": 1}, {"name": "Water Pump", "qty": 2}, {"name": "Emergency Bell", "qty": 2}]}, {"name": "Staff Bathroom (3)", "items": [{"name": "LED Bulb", "qty": 3}, {"name": "Exhaust Fan", "qty": 1}]}]}, {"name": "Block 2 - Ground Floor", "locations": [{"name": "Store (Acu+IT)", "items": [{"name": "Tube light", "qty": 3}, {"name": "Ceiling Fan", "qty": 1}, {"name": "Bracket Fan", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}]}, {"name": "2-A", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "2-B", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "2-C", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "Art Room 1-2", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "Computer Lab 3-4-5", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Cabinet Kenwood", "qty": 1}]}, {"name": "Staff Room 2's", "items": [{"name": "Tube light", "qty": 3}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}, {"name": "Dispenser", "qty": 1}, {"name": "Tea Kettle", "qty": 1}, {"name": "Microwave Oven", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "Photocopy + Sta 3.4.5", "items": [{"name": "Tube light", "qty": 2}, {"name": "Ceiling Fan", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "AC Gree 1.5 Ton", "qty": 1}]}, {"name": "Office", "items": [{"name": "Tube light", "qty": 2}, {"name": "Ceiling Fan", "qty": 2}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "Administrator Manager", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 2}, {"name": "Exhaust Fan", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Mitsubishi 1.5 Ton (Inverter)", "qty": 1}, {"name": "Bell Timer", "qty": 1}]}, {"name": "5-A", "items": [{"name": "Tube light", "qty": 3}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "5-B", "items": [{"name": "Tube light", "qty": 3}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "5-D", "items": [{"name": "Tube light", "qty": 3}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "3-C", "items": [{"name": "Tube light", "qty": 3}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "5-C", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "5-E", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "Coordinator Washroom", "items": [{"name": "Exhaust Fan", "qty": 1}, {"name": "LED Bulb", "qty": 1}]}, {"name": "Coordinator 1", "items": [{"name": "Tube light", "qty": 1}, {"name": "Ceiling Fan", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "LED Bulb", "qty": 1}]}, {"name": "Coordinator 2", "items": [{"name": "Tube light", "qty": 1}, {"name": "Ceiling Fan", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "Coordinator 3", "items": [{"name": "Tube light", "qty": 2}, {"name": "Ceiling Fan", "qty": 2}, {"name": "Phone Set", "qty": 1}, {"name": "AC Gree 1.5 Ton", "qty": 1}]}, {"name": "Staff Room 5", "items": [{"name": "Tube light", "qty": 3}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Dispenser", "qty": 1}, {"name": "Tea Kettle", "qty": 1}, {"name": "Microwave Oven", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "Sick Room", "items": [{"name": "Tube light", "qty": 2}, {"name": "Ceiling Fan", "qty": 2}, {"name": "Phone Set", "qty": 1}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "Fridge", "qty": 1}]}, {"name": "Students Washroom", "items": [{"name": "Ceiling Fan", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "LED Bulb", "qty": 2}]}, {"name": "Music Room", "items": [{"name": "Tube light", "qty": 4}, {"name": "Bracket Fan", "qty": 5}, {"name": "AC Cabinet Kenwood", "qty": 1}, {"name": "LED Bulb", "qty": 2}]}, {"name": "Canteen", "items": [{"name": "Tube light", "qty": 6}, {"name": "Bracket Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 3}, {"name": "Phone Set", "qty": 1}]}, {"name": "Corridor", "items": [{"name": "Tube light", "qty": 12}, {"name": "Ceiling Fan", "qty": 8}, {"name": "Bracket Fan", "qty": 2}, {"name": "Phone Set", "qty": 1}, {"name": "LED Bulb", "qty": 1}, {"name": "Water Cooler", "qty": 2}, {"name": "Camera", "qty": 4}, {"name": "Speaker", "qty": 3}, {"name": "Emergency Bell", "qty": 3}, {"name": "Period Bell", "qty": 1}]}]}, {"name": "Block 3 - Ground Floor", "locations": [{"name": "Assistant Manager", "items": [{"name": "Tube light", "qty": 1}, {"name": "Bracket Fan", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "2-G", "items": [{"name": "Tube light", "qty": 5}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Ceiling Fan", "qty": 2}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}]}, {"name": "2-F", "items": [{"name": "Tube light", "qty": 5}, {"name": "Bracket Fan", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Ceiling Fan", "qty": 2}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}]}, {"name": "2-E", "items": [{"name": "Tube light", "qty": 5}, {"name": "Bracket Fan", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Ceiling Fan", "qty": 2}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}]}, {"name": "2-D", "items": [{"name": "Tube light", "qty": 5}, {"name": "Bracket Fan", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Ceiling Fan", "qty": 2}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}]}, {"name": "Students Washroom", "items": [{"name": "Bracket Fan", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "LED Round Light", "qty": 6}, {"name": "LED Bulb", "qty": 3}]}, {"name": "Corridor", "items": [{"name": "Tube light", "qty": 5}, {"name": "Phone Set", "qty": 1}, {"name": "Ceiling Fan", "qty": 1}, {"name": "Water Cooler", "qty": 1}, {"name": "Camera", "qty": 1}, {"name": "Speaker", "qty": 1}, {"name": "Emergency Bell", "qty": 1}]}, {"name": "Swimming Pool BIG", "items": [{"name": "Tube light", "qty": 6}, {"name": "Bracket Fan", "qty": 8}, {"name": "Phone Set", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}, {"name": "LED Bulb", "qty": 8}, {"name": "Camera", "qty": 1}, {"name": "Speaker", "qty": 1}, {"name": "Emergency Bell", "qty": 1}, {"name": "Cool Heater Pump", "qty": 1}, {"name": "Geyser", "qty": 1}, {"name": "Water Pump", "qty": 1}, {"name": "Period Bell", "qty": 1}]}, {"name": "Swimming Pool SMALL", "items": [{"name": "Bracket Fan", "qty": 4}, {"name": "Phone Set", "qty": 1}, {"name": "LED Bulb", "qty": 2}, {"name": "Camera", "qty": 1}, {"name": "Speaker", "qty": 1}, {"name": "Emergency Bell", "qty": 1}]}, {"name": "Stage Rooms", "items": [{"name": "Tube light", "qty": 6}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Ceiling Fan", "qty": 2}, {"name": "Exhaust Fan", "qty": 1}, {"name": "Dispenser", "qty": 1}, {"name": "Tea Kettle", "qty": 1}, {"name": "Sewerage Pump", "qty": 1}]}, {"name": "Stage", "items": [{"name": "Bracket Fan", "qty": 2}, {"name": "Speaker", "qty": 4}, {"name": "Sound Mixer", "qty": 1}, {"name": "Mic Stand", "qty": 7}, {"name": "Light Mixer", "qty": 1}, {"name": "Stage Light", "qty": 24}]}, {"name": "Electric Room", "items": [{"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "LED Bulb", "qty": 1}, {"name": "Solar Inverter", "qty": 2}]}, {"name": "Generator Room 1", "items": [{"name": "Exhaust Fan", "qty": 1}, {"name": "LED Bulb", "qty": 2}, {"name": "Generator 100 KV", "qty": 1}]}, {"name": "Generator Room 2", "items": [{"name": "Exhaust Fan", "qty": 2}, {"name": "LED Bulb", "qty": 2}, {"name": "Generator 100 KV", "qty": 1}]}]}, {"name": "Block 1 - First Floor", "locations": [{"name": "Photocopy Room", "items": [{"name": "Tube light", "qty": 1}, {"name": "Bracket Fan", "qty": 1}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "Stationery Room", "items": [{"name": "Tube light", "qty": 2}, {"name": "Ceiling Fan", "qty": 1}]}, {"name": "Students Bathroom", "items": [{"name": "Tube light", "qty": 2}, {"name": "Ceiling Fan", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}]}, {"name": "Skills Room", "items": [{"name": "Tube light", "qty": 6}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "Ceiling Fan", "qty": 5}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Microwave Oven", "qty": 3}, {"name": "Fridge", "qty": 1}]}, {"name": "1-M", "items": [{"name": "Tube light", "qty": 6}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "Ceiling Fan", "qty": 5}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "IT Store", "items": [{"name": "Tube light", "qty": 2}]}, {"name": "1-L", "items": [{"name": "Tube light", "qty": 6}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}]}, {"name": "1-K", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 5}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}]}, {"name": "Coordinator", "items": [{"name": "Tube light", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Ceiling Fan", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "LED Square Light", "qty": 2}, {"name": "Mitsubishi 1.5 Ton (Inverter)", "qty": 1}]}, {"name": "IT Office", "items": [{"name": "Tube light", "qty": 5}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "Phone Set", "qty": 3}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}, {"name": "Dispenser", "qty": 1}, {"name": "LED Bulb", "qty": 1}, {"name": "UPS", "qty": 3}, {"name": "Battery", "qty": 10}]}, {"name": "Coordinator Office", "items": [{"name": "Tube light", "qty": 1}, {"name": "Bracket Fan", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}]}, {"name": "Coordinator Bathroom", "items": [{"name": "Tube light", "qty": 1}, {"name": "Ceiling Fan", "qty": 1}]}, {"name": "Staff Room", "items": [{"name": "Tube light", "qty": 4}, {"name": "Phone Set", "qty": 1}, {"name": "Ceiling Fan", "qty": 2}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Microwave Oven", "qty": 1}, {"name": "Dispenser", "qty": 1}, {"name": "Tea Kettle", "qty": 1}]}, {"name": "Administrator", "items": [{"name": "Tube light", "qty": 1}, {"name": "Phone Set", "qty": 2}, {"name": "Ceiling Fan", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "LED Square Light", "qty": 2}, {"name": "Mitsubishi 1.5 Ton (Inverter)", "qty": 1}, {"name": "DVR", "qty": 1}]}, {"name": "Robotics Class 12", "items": [{"name": "Tube light", "qty": 6}, {"name": "AC Gree 1.5 Ton", "qty": 2}, {"name": "Ceiling Fan", "qty": 5}, {"name": "LED TV", "qty": 1}, {"name": "Camera", "qty": 1}]}, {"name": "Robotics Class 345", "items": [{"name": "Tube light", "qty": 6}, {"name": "AC Gree 1.5 Ton", "qty": 2}, {"name": "Ceiling Fan", "qty": 5}, {"name": "Exhaust Fan", "qty": 1}, {"name": "LED TV", "qty": 1}, {"name": "Camera", "qty": 1}]}, {"name": "Computer Lab", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 5}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "UPS", "qty": 2}, {"name": "Battery", "qty": 8}]}, {"name": "Computer Lab", "items": [{"name": "Tube light", "qty": 6}, {"name": "AC Gree 1.5 Ton", "qty": 1}, {"name": "Ceiling Fan", "qty": 5}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "UPS", "qty": 2}, {"name": "Battery", "qty": 8}]}, {"name": "Corridor", "items": [{"name": "Tube light", "qty": 12}, {"name": "Phone Set", "qty": 1}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Camera", "qty": 2}, {"name": "Water Cooler", "qty": 1}, {"name": "Speaker", "qty": 2}, {"name": "Period Bell", "qty": 1}]}]}, {"name": "Block 2 - First Floor", "locations": [{"name": "1-M", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}]}, {"name": "1-N", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "Students Bathroom", "items": [{"name": "Tube light", "qty": 2}, {"name": "Ceiling Fan", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}]}, {"name": "1-P", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "1-Q", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "Coordinator (Miss Uzma)", "items": [{"name": "Tube light", "qty": 1}, {"name": "Bracket Fan", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "Coordinator (Miss Munazzha)", "items": [{"name": "Tube light", "qty": 1}, {"name": "Bracket Fan", "qty": 1}, {"name": "AC Mitsubishi 1.5 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "Science Lab", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "3-4 Staff Room", "items": [{"name": "Tube light", "qty": 6}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Dispenser", "qty": 1}, {"name": "Tea Kettle", "qty": 1}, {"name": "Microwave Oven", "qty": 1}]}, {"name": "3-E", "items": [{"name": "Tube light", "qty": 7}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 3}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "4-B", "items": [{"name": "Tube light", "qty": 5}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "4-D", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "4-C", "items": [{"name": "Tube light", "qty": 5}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "4-A", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "3-D", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "3-B", "items": [{"name": "Tube light", "qty": 5}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "3-A", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "LED TV", "qty": 1}, {"name": "Exhaust Fan", "qty": 1}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "Cooridor", "items": [{"name": "Tube light", "qty": 21}, {"name": "Ceiling Fan", "qty": 14}, {"name": "Phone Set", "qty": 1}, {"name": "Water Cooler", "qty": 1}, {"name": "Camera", "qty": 2}, {"name": "Speaker", "qty": 3}, {"name": "Emergency Bell", "qty": 2}, {"name": "Period Bell", "qty": 2}]}]}, {"name": "Block 3 - First Floor", "locations": [{"name": "Main Hall", "items": [{"name": "Bracket Fan", "qty": 4}, {"name": "LED Search Light", "qty": 3}, {"name": "AC Gree 1.5 Ton", "qty": 2}, {"name": "Speaker", "qty": 4}, {"name": "Sound Mixer", "qty": 1}, {"name": "Exhaust Fan", "qty": 3}, {"name": "Cordless Mic (Set)", "qty": 1}, {"name": "AC Cabinet Kenwood", "qty": 2}]}, {"name": "Students Washroom", "items": [{"name": "Exhaust Fan", "qty": 2}, {"name": "Tube light", "qty": 5}, {"name": "Ceiling Fan", "qty": 1}, {"name": "LED Bulb", "qty": 1}]}, {"name": "2-H", "items": [{"name": "Exhaust Fan", "qty": 1}, {"name": "Tube light", "qty": 5}, {"name": "Ceiling Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "2-J", "items": [{"name": "Exhaust Fan", "qty": 1}, {"name": "Tube light", "qty": 5}, {"name": "Ceiling Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}, {"name": "LED TV", "qty": 1}]}, {"name": "2-G", "items": [{"name": "Exhaust Fan", "qty": 1}, {"name": "Tube light", "qty": 5}, {"name": "Ceiling Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "Coordinator", "items": [{"name": "Bracket Fan", "qty": 1}, {"name": "Tube light", "qty": 1}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}]}, {"name": "Corridor", "items": [{"name": "LED Search Light", "qty": 4}, {"name": "Speaker", "qty": 1}, {"name": "Tube light", "qty": 5}, {"name": "Ceiling Fan", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Water Cooler", "qty": 1}, {"name": "Camera", "qty": 1}, {"name": "Period Bell", "qty": 1}]}]}, {"name": "Block 4 - All Floors", "locations": [{"name": "2-R", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}]}, {"name": "2-K", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}]}, {"name": "2-P", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}]}, {"name": "2-Q", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "AC Gree 2 Ton", "qty": 1}]}, {"name": "2-L", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "AC Mitsubishi Heavy Duty 2 Ton", "qty": 1}, {"name": "Exhaust Fan", "qty": 2}]}, {"name": "2-M", "items": [{"name": "Tube light", "qty": 4}, {"name": "Ceiling Fan", "qty": 4}, {"name": "Exhaust Fan", "qty": 2}, {"name": "Mitsubishi 1.5 Ton (Inverter)", "qty": 1}]}, {"name": "Washroom", "items": [{"name": "Tube light", "qty": 2}, {"name": "Bracket Fan", "qty": 1}, {"name": "Emergency Bell", "qty": 1}, {"name": "Period Bell", "qty": 1}]}, {"name": "Corridor", "items": [{"name": "Tube light", "qty": 9}, {"name": "Ceiling Fan", "qty": 2}, {"name": "Phone Set", "qty": 1}, {"name": "Bracket Fan", "qty": 2}, {"name": "LED Search Light", "qty": 3}, {"name": "Camera", "qty": 3}, {"name": "Speaker", "qty": 2}]}, {"name": "Office", "items": [{"name": "Tube light", "qty": 1}, {"name": "Phone Set", "qty": 1}, {"name": "Bracket Fan", "qty": 1}, {"name": "LED Search Light", "qty": 1}]}]}, {"name": "Top Roof", "locations": [{"name": "Top Roof", "items": [{"name": "Water Pump", "qty": 2}, {"name": "Search Light 400W", "qty": 10}, {"name": "Bracket Fan", "qty": 3}, {"name": "Solar Plates", "qty": 438}, {"name": "LED Bulb", "qty": 3}, {"name": "Camera", "qty": 4}]}]}]}};
+
+const ICONS = {
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0012 3z"/></svg>',
+  fan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.6"/><path d="M12 12c0-3.5 1.5-7 4-7s2.5 4 0 7M12 12c3.5 0 7 1.5 7 4s-4 2.5-7 0M12 12c0 3.5-1.5 7-4 7s-2.5-4 0-7M12 12c-3.5 0-7-1.5-7-4s4-2.5 7 0"/></svg>',
+  computer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.2"/></svg>',
+  tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg>',
+  ac: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="8" rx="2"/><path d="M6 17l-1 3M11 17l-1 3M16 17l-1 3"/></svg>',
+  speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="8" r="2"/><circle cx="12" cy="15" r="3.2"/></svg>',
+  printer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M6 17h12v5H6z"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>',
+  box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>'
+};
+function pickIcon(name){
+  const n = name.toLowerCase();
+  if(n.includes('tube') || n.includes('light') || n.includes('bulb') || n.includes('blub') || n.includes('lamp')) return ICONS.light;
+  if(n.includes('fan')) return ICONS.fan;
+  if(n.includes('cpu') || n.includes('keyboard') || n.includes('mouse') || n.includes('server') || n.includes('router') || n.includes('switch') || n.includes('link')) return ICONS.computer;
+  if(n.includes('camera') || n.includes('dvr')) return ICONS.camera;
+  if(n.includes('tv') || n.includes('lcd') || n.includes('projector')) return ICONS.tv;
+  if(n.includes('ac ') || n.startsWith('ac') || n.includes('gree') || n.includes('mistor') || n.includes('inverter') || n.includes('ivertor')) return ICONS.ac;
+  if(n.includes('speaker') || n.includes('spekkar') || n.includes('mic') || n.includes('sound')) return ICONS.speaker;
+  if(n.includes('printer') || n.includes('scanner')) return ICONS.printer;
+  if(n.includes('phone')) return ICONS.phone;
+  return ICONS.box;
+}
+
+let DATA = null;
+let state = { cat: null, groupIdx: 0, locIdx: 0, view: 'dashboard', search: '' };
+let saveTimer = null;
+let syncTimer = null;
+let isSyncing = false;
+
+const LOCAL_KEY = 'lgs-jti-inventory-v1';
+const SHEET_API = 'https://sheetdb.io/api/v1/thm770e64815j';
+
+function setSyncStatus(s){
+  const el = document.getElementById('syncStatus');
+  if(!el) return;
+  if(s==='syncing'){ el.textContent = '☁ Syncing…'; el.style.color = 'var(--muted)'; }
+  else if(s==='online'){ el.textContent = '☁ Synced to Google Sheet · ' + new Date().toLocaleTimeString(); el.style.color = 'var(--green)'; }
+  else { el.textContent = '⚠ Offline — saved on this device only'; el.style.color = 'var(--red)'; }
+}
+
+function dataToRows(data){
+  const rows = [];
+  Object.keys(data).forEach(cat=>{
+    data[cat].groups.forEach(g=>{
+      if(g.locations.length === 0){
+        // empty block with no rooms yet - write a placeholder row so it survives sync
+        rows.push({ Category: cat, Block: g.name, Room: '', Item: '', Qty: '0' });
+        return;
+      }
+      g.locations.forEach(l=>{
+        if(l.items.length === 0){
+          // empty room with no items yet - write a placeholder row so it survives sync
+          rows.push({ Category: cat, Block: g.name, Room: l.name, Item: '', Qty: '0' });
+          return;
+        }
+        l.items.forEach(it=>{
+          rows.push({ Category: cat, Block: g.name, Room: l.name, Item: it.name, Qty: String(Number(it.qty)||0) });
+        });
+      });
+    });
+  });
+  return rows;
+}
+
+function rowsToData(rows){
+  const data = {};
+  rows.forEach(r=>{
+    const cat = String(r.Category||'').trim();
+    const block = String(r.Block||'').trim();
+    const room = String(r.Room||'').trim();
+    const item = String(r.Item||'').trim();
+    const qty = parseInt(r.Qty,10)||0;
+    if(!cat || !block) return;
+    if(!data[cat]) data[cat] = {groups:[]};
+    let g = data[cat].groups.find(x=>x.name===block);
+    if(!g){ g = {name:block, locations:[]}; data[cat].groups.push(g); }
+    if(!room) return; // placeholder row for an empty block
+    let l = g.locations.find(x=>x.name===room);
+    if(!l){ l = {name:room, items:[]}; g.locations.push(l); }
+    if(!item) return; // placeholder row for an empty room
+    l.items.push({name:item, qty});
+  });
+  return data;
+}
+
+async function pushAllToSheet(){
+  const rows = dataToRows(DATA);
+  await fetch(SHEET_API + '/all', { method:'DELETE' });
+  const chunkSize = 200;
+  for(let i=0;i<rows.length;i+=chunkSize){
+    const chunk = rows.slice(i,i+chunkSize);
+    const res = await fetch(SHEET_API, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({data: chunk})
+    });
+    if(!res.ok) throw new Error('Sheet write failed: '+res.status);
+  }
+}
+
+async function fetchAllFromSheet(){
+  const res = await fetch(SHEET_API);
+  if(!res.ok) throw new Error('Sheet read failed: '+res.status);
+  return res.json();
+}
+
+async function loadData(){
+  try{
+    const local = localStorage.getItem(LOCAL_KEY);
+    if(local) DATA = JSON.parse(local);
+  }catch(e){}
+  if(!DATA) DATA = JSON.parse(JSON.stringify(SEED));
+
+  setSyncStatus('syncing');
+  try{
+    const rows = await fetchAllFromSheet();
+    if(rows && rows.length > 0){
+      DATA = rowsToData(rows);
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(DATA));
+    } else {
+      await pushAllToSheet();
+    }
+    setSyncStatus('online');
+  }catch(e){
+    console.error('cloud load failed', e);
+    setSyncStatus('offline');
+  }
+}
+
+function saveData(){
+  try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(DATA)); }catch(e){}
+  document.getElementById('lastSaved').textContent = new Date().toLocaleTimeString();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncToCloud, 2000);
+}
+
+async function syncToCloud(){
+  if(isSyncing){ clearTimeout(syncTimer); syncTimer = setTimeout(syncToCloud, 1500); return; }
+  isSyncing = true;
+  setSyncStatus('syncing');
+  try{
+    await pushAllToSheet();
+    setSyncStatus('online');
+  }catch(e){
+    console.error('cloud sync failed', e);
+    setSyncStatus('offline');
+  }
+  isSyncing = false;
+}
+
+async function manualSync(){
+  clearTimeout(syncTimer);
+  await syncToCloud();
+}
+
+async function resetData(){
+  if(!confirm('Reset all data back to the original uploaded files? Your edits will be lost.')) return;
+  DATA = JSON.parse(JSON.stringify(SEED));
+  state.groupIdx = 0; state.locIdx = 0;
+  saveData();
+  renderAll();
+}
+
+// ---- Transaction Log (separate "Log" tab in the same Google Sheet) ----
+let TRANSACTIONS = [];
+const LOG_LOCAL_KEY = 'lgs-jti-log-v1';
+const LOG_SHEET_PARAM = '?sheet=Log';
+
+function txToRow(t){
+  return {
+    Date: t.date, Category: t.category, Block: t.block, Room: t.room, Item: t.item,
+    Change: String(t.change), QtyAfter: String(t.qtyAfter), Purpose: t.purpose, Photo: t.photo || ''
+  };
+}
+function rowToTx(r){
+  return {
+    date: String(r.Date||''), category: String(r.Category||''), block: String(r.Block||''),
+    room: String(r.Room||''), item: String(r.Item||''), change: parseInt(r.Change,10)||0,
+    qtyAfter: parseInt(r.QtyAfter,10)||0, purpose: String(r.Purpose||''), photo: String(r.Photo||'')
+  };
+}
+async function fetchLogFromSheet(){
+  const res = await fetch(SHEET_API + LOG_SHEET_PARAM);
+  if(!res.ok) throw new Error('Log read failed: '+res.status);
+  return res.json();
+}
+async function loadLog(){
+  try{
+    const local = localStorage.getItem(LOG_LOCAL_KEY);
+    if(local) TRANSACTIONS = JSON.parse(local);
+  }catch(e){}
+  try{
+    const rows = await fetchLogFromSheet();
+    if(rows && rows.length){
+      TRANSACTIONS = rows.map(rowToTx);
+      localStorage.setItem(LOG_LOCAL_KEY, JSON.stringify(TRANSACTIONS));
+    }
+  }catch(e){ console.warn('Log sheet not reachable yet (create a "Log" tab in the Google Sheet). Using local copy.', e); }
+}
+async function logTransaction(t){
+  TRANSACTIONS.push(t);
+  try{ localStorage.setItem(LOG_LOCAL_KEY, JSON.stringify(TRANSACTIONS)); }catch(e){}
+  try{
+    await fetch(SHEET_API + LOG_SHEET_PARAM, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({data:[txToRow(t)]})
+    });
+  }catch(e){ console.error('log sync failed', e); }
+}
+
+function currentCat(){ return DATA[state.cat]; }
+function currentGroup(){ return currentCat().groups[state.groupIdx]; }
+function currentLoc(){ return currentGroup().locations[state.locIdx]; }
+
+function renderCatTabs(){
+  const el = document.getElementById('catTabs');
+  el.innerHTML = '';
+  Object.keys(DATA).forEach(cat=>{
+    const d = document.createElement('div');
+    d.className = 'cat-tab' + (cat===state.cat ? ' active':'');
+    d.textContent = cat;
+    if(cat===state.cat && isAdmin()){
+      const pen = document.createElement('span');
+      pen.textContent = ' ✎'; pen.style.opacity='0.75'; pen.style.marginLeft='4px';
+      pen.onclick = (e)=>{ e.stopPropagation(); renameCategory(cat); };
+      d.appendChild(pen);
+    }
+    d.onclick = ()=>{ state.cat = cat; state.groupIdx=0; state.locIdx=0; renderAll(); };
+    el.appendChild(d);
+  });
+}
+function renameCategory(oldName){
+  const name = prompt('Rename category:', oldName);
+  if(!name || !name.trim() || name.trim()===oldName) return;
+  const newName = name.trim();
+  if(DATA[newName]){ alert('A category with this name already exists.'); return; }
+  DATA[newName] = DATA[oldName];
+  delete DATA[oldName];
+  state.cat = newName;
+  saveData(); renderAll();
+}
+function renderStats(){
+  const el = document.getElementById('statStrip');
+  const cat = currentCat();
+  let totalItems=0, totalQty=0, totalLocs=0;
+  cat.groups.forEach(g=>{ totalLocs += g.locations.length; g.locations.forEach(l=>{ totalItems += l.items.length; l.items.forEach(i=>totalQty+=Number(i.qty)||0); }); });
+  el.innerHTML = `
+    <div class="stat-pill"><b>${cat.groups.length}</b>&nbsp;blocks/areas</div>
+    <div class="stat-pill"><b>${totalLocs}</b>&nbsp;rooms</div>
+    <div class="stat-pill"><b>${totalItems}</b>&nbsp;entries</div>
+    <div class="stat-pill"><b>${totalQty}</b>&nbsp;total units</div>
+  `;
+}
+function renderGroupChips(){
+  const el = document.getElementById('groupChips');
+  el.innerHTML = '';
+  currentCat().groups.forEach((g, idx)=>{
+    const c = document.createElement('div');
+    c.className = 'chip' + (idx===state.groupIdx ? ' active':'');
+    c.innerHTML = g.name.replace(/</g,'&lt;');
+    if(idx===state.groupIdx && isAdmin()){
+      const pen = document.createElement('span');
+      pen.className='x'; pen.textContent=' ✎';
+      pen.onclick = (e)=>{ e.stopPropagation(); renameGroup(idx); };
+      c.appendChild(pen);
+      const x = document.createElement('span');
+      x.className = 'x'; x.textContent = ' ✕';
+      x.onclick = (e)=>{ e.stopPropagation(); removeGroup(idx); };
+      c.appendChild(x);
+    }
+    c.onclick = ()=>{ state.groupIdx = idx; state.locIdx = 0; renderAll(); };
+    el.appendChild(c);
+  });
+  if(isAdmin()){
+    const addc = document.createElement('div');
+    addc.className = 'chip ghost';
+    addc.textContent = '+ Add Block';
+    addc.onclick = ()=>{
+      const name = prompt('New block / area name:');
+      if(name && name.trim()){
+        currentCat().groups.push({name:name.trim(), locations:[]});
+        state.groupIdx = currentCat().groups.length-1; state.locIdx=0;
+        saveData(); renderAll();
+      }
+    };
+    el.appendChild(addc);
+  }
+}
+function renameGroup(idx){
+  const g = currentCat().groups[idx];
+  const name = prompt('Rename block / area:', g.name);
+  if(!name || !name.trim() || name.trim()===g.name) return;
+  g.name = name.trim();
+  saveData(); renderAll();
+}
+function removeGroup(idx){
+  const g = currentCat().groups[idx];
+  if(!confirm(`Remove block "${g.name}" and ALL its rooms/items? This cannot be undone.`)) return;
+  currentCat().groups.splice(idx,1);
+  state.groupIdx = 0; state.locIdx = 0;
+  saveData(); renderAll();
+}
+function renderLocChips(){
+  const el = document.getElementById('locChips');
+  el.innerHTML = '';
+  const g = currentGroup();
+  if(!g){ document.getElementById('addLocForm').style.display='none'; return; }
+  g.locations.forEach((l, idx)=>{
+    const c = document.createElement('div');
+    c.className = 'chip' + (idx===state.locIdx ? ' active':'');
+    c.innerHTML = l.name.replace(/</g,'&lt;');
+    if(idx===state.locIdx && isAdmin()){
+      const pen = document.createElement('span');
+      pen.className='x'; pen.textContent=' ✎';
+      pen.onclick = (e)=>{ e.stopPropagation(); renameLocation(idx); };
+      c.appendChild(pen);
+      const x = document.createElement('span');
+      x.className = 'x'; x.textContent = ' ✕';
+      x.onclick = (e)=>{ e.stopPropagation(); removeLocation(idx); };
+      c.appendChild(x);
+    }
+    c.onclick = ()=>{ state.locIdx = idx; renderMain(); renderLocChips(); };
+    el.appendChild(c);
+  });
+  document.getElementById('addLocForm').style.display = (state.view==='manage' && isAdmin()) ? 'flex' : 'none';
+}
+function renameLocation(idx){
+  const g = currentGroup();
+  const l = g.locations[idx];
+  const name = prompt('Rename room:', l.name);
+  if(!name || !name.trim() || name.trim()===l.name) return;
+  l.name = name.trim();
+  saveData(); renderAll();
+}
+function addLocation(){
+  const inp = document.getElementById('newLocInput');
+  const name = inp.value.trim();
+  if(!name) return;
+  currentGroup().locations.push({name, items:[]});
+  state.locIdx = currentGroup().locations.length-1;
+  inp.value='';
+  saveData(); renderAll();
+}
+function removeLocation(idx){
+  const g = currentGroup();
+  if(!confirm(`Remove room "${g.locations[idx].name}" and all its items?`)) return;
+  g.locations.splice(idx,1);
+  state.locIdx = Math.max(0, idx-1);
+  saveData(); renderAll();
+}
+
+function setView(v){
+  state.view = v;
+  document.getElementById('btnDashboard').classList.toggle('active', v==='dashboard');
+  document.getElementById('btnManage').classList.toggle('active', v==='manage');
+  document.getElementById('btnOverview').classList.toggle('active', v==='overview');
+  document.getElementById('btnLog').classList.toggle('active', v==='log');
+  document.getElementById('btnBlockEdit').classList.toggle('active', v==='blockedit');
+  document.getElementById('groupChips').style.display = v==='dashboard' ? 'none' : 'flex';
+  document.getElementById('locChips').style.display = v==='dashboard' ? 'none' : 'flex';
+  renderLocChips();
+  renderMain();
+}
+
+// ---- Transaction modal ----
+let pendingTx = null; // {mode:'change'|'add'|'remove', itemIdx, name, defaultChange}
+function openTxModal(opts){
+  pendingTx = opts;
+  document.getElementById('txModalTitle').textContent =
+    opts.mode==='remove' ? 'Remove Item' : (opts.mode==='add' ? 'Add New Entry' : 'Update Quantity');
+  document.getElementById('txModalSub').textContent = `${opts.name} · ${currentLoc().name}`;
+  document.getElementById('txChange').value = opts.defaultChange;
+  document.getElementById('txChange').disabled = !!opts.lockChange;
+  document.getElementById('txDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('txPurposeSelect').selectedIndex = 0;
+  document.getElementById('txPurposeOther').style.display = 'none';
+  document.getElementById('txPurposeOther').value = '';
+  document.getElementById('txPhotoInput').value = '';
+  const prev = document.getElementById('txPhotoPreview');
+  prev.style.display = 'none'; prev.src = '';
+  document.getElementById('txModal').classList.add('show');
+}
+function closeTxModal(){
+  document.getElementById('txModal').classList.remove('show');
+  pendingTx = null;
+}
+function onTxPurposeChange(){
+  const sel = document.getElementById('txPurposeSelect');
+  document.getElementById('txPurposeOther').style.display = sel.value==='__other__' ? 'block' : 'none';
+}
+function compressImage(file){
+  return new Promise((resolve)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        const maxW = 640;
+        if(w > maxW){ h = Math.round(h * (maxW/w)); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        let quality = 0.6;
+        let out = canvas.toDataURL('image/jpeg', quality);
+        while(out.length > 45000 && quality > 0.2){
+          quality -= 0.1;
+          out = canvas.toDataURL('image/jpeg', quality);
+        }
+        resolve(out);
+      };
+      img.onerror = ()=>resolve('');
+      img.src = e.target.result;
+    };
+    reader.onerror = ()=>resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+let txPhotoData = '';
+async function onTxPhotoSelected(file){
+  if(!file) return;
+  txPhotoData = await compressImage(file);
+  const prev = document.getElementById('txPhotoPreview');
+  if(txPhotoData){ prev.src = txPhotoData; prev.style.display = 'block'; }
+}
+function confirmTxModal(){
+  if(!pendingTx) return;
+  const changeVal = parseInt(document.getElementById('txChange').value, 10) || 0;
+  const date = document.getElementById('txDate').value || new Date().toISOString().slice(0,10);
+  const selEl = document.getElementById('txPurposeSelect');
+  let purpose = selEl.value;
+  if(purpose === '__other__') purpose = (document.getElementById('txPurposeOther').value || 'Other').trim();
+  const photo = txPhotoData;
+
+  const loc = currentLoc();
+  const cat = state.cat, block = currentGroup().name;
+
+  if(pendingTx.mode === 'remove'){
+    const it = loc.items[pendingTx.itemIdx];
+    const removedQty = Number(it.qty)||0;
+    loc.items.splice(pendingTx.itemIdx, 1);
+    logTransaction({date, category:cat, block, room:loc.name, item:it.name, change:-removedQty, qtyAfter:0, purpose, photo});
+  } else if(pendingTx.mode === 'add'){
+    const name = pendingTx.name;
+    const qty = Math.max(0, changeVal);
+    const existing = loc.items.find(i=>i.name.toLowerCase()===name.toLowerCase());
+    let qtyAfter;
+    if(existing){ existing.qty = (Number(existing.qty)||0) + qty; qtyAfter = existing.qty; }
+    else { loc.items.push({name, qty}); qtyAfter = qty; }
+    logTransaction({date, category:cat, block, room:loc.name, item:name, change:qty, qtyAfter, purpose, photo});
+  } else { // change (stepper / manual edit)
+    const it = loc.items[pendingTx.itemIdx];
+    it.qty = Math.max(0, (Number(it.qty)||0) + changeVal);
+    logTransaction({date, category:cat, block, room:loc.name, item:it.name, change:changeVal, qtyAfter:it.qty, purpose, photo});
+  }
+
+  txPhotoData = '';
+  closeTxModal();
+  saveData(); renderAll();
+}
+
+function changeQty(itemIdx, delta){
+  const it = currentLoc().items[itemIdx];
+  openTxModal({mode:'change', itemIdx, name: it.name, defaultChange: delta, lockChange:false});
+}
+function setQty(itemIdx, val){
+  const loc = currentLoc();
+  const it = loc.items[itemIdx];
+  let n = parseInt(val,10);
+  if(isNaN(n) || n<0) n=0;
+  const delta = n - (Number(it.qty)||0);
+  if(delta === 0) return;
+  openTxModal({mode:'change', itemIdx, name: it.name, defaultChange: delta, lockChange:true});
+}
+function removeItem(itemIdx){
+  const it = currentLoc().items[itemIdx];
+  openTxModal({mode:'remove', itemIdx, name: it.name, defaultChange: -(Number(it.qty)||0), lockChange:true});
+}
+function renameItem(itemIdx){
+  const loc = currentLoc();
+  const it = loc.items[itemIdx];
+  const name = prompt('Rename item:', it.name);
+  if(!name || !name.trim() || name.trim()===it.name) return;
+  it.name = name.trim();
+  saveData(); renderManage();
+}
+function addItemToLoc(){
+  const sel = document.getElementById('addItemSelect');
+  const nameInp = document.getElementById('addItemName');
+  const qtyInp = document.getElementById('addItemQty');
+  let name = '';
+  if(sel && sel.value && sel.value !== '__new__'){ name = sel.value; }
+  else if(nameInp) { name = nameInp.value.trim(); }
+  let qty = parseInt(qtyInp.value,10);
+  if(isNaN(qty) || qty<0) qty=1;
+  if(!name) return;
+  qtyInp.value='1';
+  openTxModal({mode:'add', name, defaultChange: qty, lockChange:false});
+}
+
+function renderManage(){
+  const wrap = document.getElementById('mainArea');
+  const g = currentGroup();
+  if(!g || g.locations.length===0){
+    wrap.innerHTML = `<div class="empty-note">No rooms yet in this block. Add one above to get started.</div>`;
+    return;
+  }
+  const loc = currentLoc();
+  const search = state.search.toLowerCase();
+  const filtered = loc.items.map((it,idx)=>({it,idx})).filter(o=>o.it.name.toLowerCase().includes(search));
+  const total = loc.items.reduce((s,i)=>s+(Number(i.qty)||0),0);
+
+  let rows = filtered.map(({it,idx})=>`
+    <div class="item-row">
+      <div class="item-icon">${pickIcon(it.name)}</div>
+      <div class="item-name" title="${it.name.replace(/"/g,'&quot;')}">${it.name.replace(/</g,'&lt;')}</div>
+      <span class="x" style="cursor:pointer; color:var(--muted); font-size:13px;" onclick="renameItem(${idx})" title="Rename item">✎</span>
+      <div class="stepper">
+        <button onclick="changeQty(${idx},-1)">−</button>
+        <input type="number" min="0" value="${it.qty}" onchange="setQty(${idx}, this.value); renderStats(); renderManage();">
+        <button onclick="changeQty(${idx},1)">+</button>
+      </div>
+      <button class="del-btn" onclick="removeItem(${idx})" title="Remove item">✕</button>
+    </div>
+  `).join('');
+  if(filtered.length===0){ rows = `<div class="empty-note">No items match your search in this room.</div>`; }
+
+  wrap.innerHTML = `
+    <div class="loc-card">
+      <div class="loc-card-head">
+        <h3>${loc.name.replace(/</g,'&lt;')}</h3>
+        <span class="badge">${total} units</span>
+      </div>
+      ${rows}
+      <div class="add-item-row">
+        <select class="name" id="addItemSelect" onchange="onAddItemSelectChange()"></select>
+        <input type="text" class="name" id="addItemName" placeholder="Type new item name" style="display:none;">
+        <input type="number" class="qty" id="addItemQty" value="1" min="1">
+        <button onclick="addItemToLoc()">+ Add</button>
+      </div>
+    </div>
+  `;
+  populateItemSelect();
+  document.getElementById('addItemName').addEventListener('keydown', e=>{ if(e.key==='Enter') addItemToLoc(); });
+  document.getElementById('addItemQty').addEventListener('keydown', e=>{ if(e.key==='Enter') addItemToLoc(); });
+}
+
+function getAllItemNames(){
+  const seen = new Set();
+  const names = [];
+  currentCat().groups.forEach(g=>g.locations.forEach(l=>l.items.forEach(it=>{
+    const key = it.name.toLowerCase();
+    if(!seen.has(key)){ seen.add(key); names.push(it.name); }
+  })));
+  return names.sort((a,b)=>a.localeCompare(b));
+}
+function populateItemSelect(){
+  const sel = document.getElementById('addItemSelect');
+  if(!sel) return;
+  const names = getAllItemNames();
+  sel.innerHTML = '<option value="">Select item...</option>' +
+    names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n.replace(/</g,'&lt;')}</option>`).join('') +
+    '<option value="__new__">+ New item...</option>';
+}
+function onAddItemSelectChange(){
+  const sel = document.getElementById('addItemSelect');
+  const txt = document.getElementById('addItemName');
+  if(sel.value === '__new__'){
+    txt.style.display = 'block';
+    sel.style.display = 'none';
+    txt.value = '';
+    txt.focus();
+  }
+}
+
+function renderOverview(){
+  const wrap = document.getElementById('mainArea');
+  const g = currentGroup();
+  if(!g || g.locations.length===0){
+    wrap.innerHTML = `<div class="empty-note">No rooms yet in this block.</div>`;
+    return;
+  }
+  const search = state.search.toLowerCase();
+  const itemSet = [];
+  const seen = new Set();
+  g.locations.forEach(l=>l.items.forEach(i=>{
+    const key = i.name.toLowerCase();
+    if(!seen.has(key)){ seen.add(key); itemSet.push(i.name); }
+  }));
+  const items = itemSet.filter(n=>n.toLowerCase().includes(search)).sort((a,b)=>a.localeCompare(b));
+
+  const getQty = (loc,itemName)=>{
+    const found = loc.items.find(i=>i.name.toLowerCase()===itemName.toLowerCase());
+    return found ? Number(found.qty)||0 : 0;
+  };
+
+  let thead = '<tr><th>Item</th>' + g.locations.map(l=>`<th>${l.name.replace(/</g,'&lt;')}</th>`).join('') + '<th>Total</th></tr>';
+  let tbody = items.map(item=>{
+    let rowTotal = 0;
+    const cells = g.locations.map(l=>{
+      const q = getQty(l,item); rowTotal+=q;
+      return `<td>${q>0?q:'—'}</td>`;
+    }).join('');
+    return `<tr><th>${item.replace(/</g,'&lt;')}</th>${cells}<td class="totcol">${rowTotal}</td></tr>`;
+  }).join('');
+  const colTotals = g.locations.map(l=>l.items.reduce((s,i)=>s+(Number(i.qty)||0),0));
+  const grandTotal = colTotals.reduce((a,b)=>a+b,0);
+  let tfoot = '<tr><th>Block Total</th>' + colTotals.map(t=>`<td>${t}</td>`).join('') + `<td class="totcol">${grandTotal}</td></tr>`;
+
+  wrap.innerHTML = `<div class="overview-wrap"><table class="matrix"><thead>${thead}</thead><tbody>${tbody}</tbody><tfoot>${tfoot}</tfoot></table></div>`;
+}
+
+function renderBlockEdit(){
+  const wrap = document.getElementById('mainArea');
+  const g = currentGroup();
+  if(!g || g.locations.length===0){
+    wrap.innerHTML = `<div class="empty-note">No rooms yet in this block.</div>`;
+    return;
+  }
+  const search = state.search.toLowerCase();
+  const itemSet = [];
+  const seen = new Set();
+  g.locations.forEach(l=>l.items.forEach(i=>{
+    const key = i.name.toLowerCase();
+    if(!seen.has(key)){ seen.add(key); itemSet.push(i.name); }
+  }));
+  const items = itemSet.filter(n=>n.toLowerCase().includes(search)).sort((a,b)=>a.localeCompare(b));
+
+  let thead = '<tr><th>Item</th>' + g.locations.map(l=>`<th>${l.name.replace(/</g,'&lt;')}</th>`).join('') + '<th>Total</th></tr>';
+  let tbody = items.map(item=>{
+    const cells = g.locations.map((l,locIdx)=>{
+      const found = l.items.find(i=>i.name.toLowerCase()===item.toLowerCase());
+      const q = found ? Number(found.qty)||0 : 0;
+      return `<td><input type="number" min="0" value="${q}" class="block-edit-cell"
+        style="width:56px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;text-align:center;font-size:12.5px;"
+        onchange="blockEditQtyChange(${locIdx}, '${item.replace(/'/g,"\\'")}', this.value)"></td>`;
+    }).join('');
+    return `<tr><th style="text-align:left;">${item.replace(/</g,'&lt;')}</th>${cells}<td class="totcol" id="bt-${item.replace(/[^a-zA-Z0-9]/g,'')}">—</td></tr>`;
+  }).join('');
+  wrap.innerHTML = `<div class="overview-wrap">
+    <div style="padding:10px 4px; font-size:12px; color:var(--muted);">Edit any cell directly — changes are logged automatically as a Bulk Block Edit. Add new rooms/items from the Manage tab.</div>
+    <table class="matrix"><thead>${thead}</thead><tbody>${tbody}</tbody></table>
+  </div>`;
+}
+
+function blockEditQtyChange(locIdx, itemName, val){
+  const g = currentGroup();
+  const loc = g.locations[locIdx];
+  let n = parseInt(val,10);
+  if(isNaN(n) || n<0) n = 0;
+  let it = loc.items.find(i=>i.name.toLowerCase()===itemName.toLowerCase());
+  const before = it ? Number(it.qty)||0 : 0;
+  const delta = n - before;
+  if(delta === 0) return;
+  if(it){ it.qty = n; } else { loc.items.push({name:itemName, qty:n}); }
+  logTransaction({
+    date: new Date().toISOString().slice(0,10), category: state.cat, block: g.name, room: loc.name,
+    item: itemName, change: delta, qtyAfter: n, purpose: 'Bulk Block Edit', photo: ''
+  });
+  saveData();
+  renderStats();
+}
+
+function renderDashboard(){
+  const wrap = document.getElementById('mainArea');
+  const cat = currentCat();
+
+  // KPIs across current category
+  let totalItems = 0, totalQty = 0, totalRooms = 0;
+  const seen = new Set();
+  cat.groups.forEach(g=>{
+    g.locations.forEach(l=>{
+      totalRooms++;
+      l.items.forEach(it=>{ totalQty += Number(it.qty)||0; seen.add(it.name.toLowerCase()); });
+    });
+  });
+  totalItems = seen.size;
+
+  // Per-block totals for bar chart
+  const blockTotals = cat.groups.map(g=>({
+    name: g.name,
+    total: g.locations.reduce((s,l)=>s + l.items.reduce((s2,i)=>s2+(Number(i.qty)||0),0), 0)
+  }));
+  const maxBlock = Math.max(1, ...blockTotals.map(b=>b.total));
+  const barW = 640, barH = Math.max(160, blockTotals.length*34), leftPad = 150;
+  let bars = blockTotals.map((b,i)=>{
+    const y = i*34 + 10;
+    const w = Math.max(2, (b.total/maxBlock) * (barW-leftPad-50));
+    return `<text x="${leftPad-10}" y="${y+15}" text-anchor="end" font-size="11.5" fill="#3A4256" font-family="Inter,sans-serif">${b.name.length>22?b.name.slice(0,20)+'…':b.name}</text>
+      <rect x="${leftPad}" y="${y}" width="${w}" height="20" rx="5" fill="#1F3864"></rect>
+      <text x="${leftPad+w+8}" y="${y+15}" font-size="11.5" fill="#7A8291" font-family="Inter,sans-serif">${b.total}</text>`;
+  }).join('');
+  const chartSvg = `<svg viewBox="0 0 ${barW} ${barH+20}" style="width:100%; height:auto;">${bars}</svg>`;
+
+  // Low stock (qty between 1 and 2, i.e running low) and out of stock (qty 0 explicitly listed)
+  const lowStock = [];
+  cat.groups.forEach(g=>g.locations.forEach(l=>l.items.forEach(it=>{
+    if((Number(it.qty)||0) <= 2){ lowStock.push({item:it.name, room:l.name, block:g.name, qty:Number(it.qty)||0}); }
+  })));
+  lowStock.sort((a,b)=>a.qty-b.qty);
+  const lowStockHtml = lowStock.length
+    ? lowStock.slice(0,8).map(l=>`<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); font-size:12.5px;">
+        <span><b>${l.item.replace(/</g,'&lt;')}</b> · ${l.block} / ${l.room}</span>
+        <span style="color:${l.qty===0?'var(--red)':'#B8860B'}; font-weight:700;">${l.qty} left</span>
+      </div>`).join('')
+    : `<div style="padding:12px 0; color:var(--muted); font-size:12.5px;">No low-stock items — all good.</div>`;
+
+  // Recent activity across all categories
+  const recent = TRANSACTIONS.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);
+  const recentHtml = recent.length
+    ? recent.map(t=>{
+        const idx = TRANSACTIONS.indexOf(t);
+        const cls = t.change>=0?'pos':'neg';
+        const txt = (t.change>=0?'+':'')+t.change;
+        return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); font-size:12.5px; cursor:pointer;" onclick="showLogDetail(${idx})">
+          <span><b>${t.item.replace(/</g,'&lt;')}</b> · ${t.room} <span style="color:var(--muted);">(${t.date})</span></span>
+          <span class="log-change ${cls}">${txt}</span>
+        </div>`;
+      }).join('')
+    : `<div style="padding:12px 0; color:var(--muted); font-size:12.5px;">No activity logged yet.</div>`;
+
+  wrap.innerHTML = `
+    <div style="padding:16px 20px 4px; display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px;">
+      <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow);">
+        <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;">Blocks / Areas</div>
+        <div style="font-family:'Poppins',sans-serif; font-size:24px; color:var(--navy); font-weight:700;">${cat.groups.length}</div>
+      </div>
+      <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow);">
+        <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;">Rooms</div>
+        <div style="font-family:'Poppins',sans-serif; font-size:24px; color:var(--navy); font-weight:700;">${totalRooms}</div>
+      </div>
+      <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow);">
+        <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;">Distinct Items</div>
+        <div style="font-family:'Poppins',sans-serif; font-size:24px; color:var(--navy); font-weight:700;">${totalItems}</div>
+      </div>
+      <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow);">
+        <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;">Total Quantity</div>
+        <div style="font-family:'Poppins',sans-serif; font-size:24px; color:var(--gold-dark,#B8860B); font-weight:700;">${totalQty}</div>
+      </div>
+    </div>
+
+    <div style="padding:16px 20px; display:grid; grid-template-columns:1.3fr 1fr; gap:16px;" id="dashGrid">
+      <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow);">
+        <div style="font-family:'Poppins',sans-serif; font-size:13.5px; font-weight:700; color:var(--navy-deep); margin-bottom:10px;">Stock by Block — ${cat.name || state.cat}</div>
+        ${chartSvg}
+      </div>
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow);">
+          <div style="font-family:'Poppins',sans-serif; font-size:13.5px; font-weight:700; color:var(--navy-deep); margin-bottom:6px;">⚠ Low Stock Watch</div>
+          ${lowStockHtml}
+        </div>
+        <div style="background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow);">
+          <div style="font-family:'Poppins',sans-serif; font-size:13.5px; font-weight:700; color:var(--navy-deep); margin-bottom:6px;">🕒 Recent Activity</div>
+          ${recentHtml}
+        </div>
+      </div>
+    </div>
+    <style>@media (max-width:760px){ #dashGrid{grid-template-columns:1fr !important;} }</style>
+  `;
+}
+
+function populateYearFilter(){
+  const sel = document.getElementById('yearFilter');
+  if(!sel) return;
+  const years = new Set(TRANSACTIONS.map(t=>String(t.date||'').slice(0,4)).filter(Boolean));
+  const thisYear = String(new Date().getFullYear());
+  years.add(thisYear);
+  const sorted = Array.from(years).sort().reverse();
+  const prevVal = sel.value || thisYear;
+  sel.innerHTML = sorted.map(y=>`<option value="${y}">${y}</option>`).join('');
+  sel.value = sorted.includes(prevVal) ? prevVal : thisYear;
+}
+
+function renderLog(){
+  const wrap = document.getElementById('mainArea');
+  const year = document.getElementById('yearFilter').value;
+  const search = state.search.toLowerCase();
+  const rows = TRANSACTIONS
+    .filter(t => String(t.date||'').slice(0,4) === year)
+    .filter(t => !search || t.item.toLowerCase().includes(search) || t.room.toLowerCase().includes(search) || t.purpose.toLowerCase().includes(search))
+    .sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  if(rows.length===0){ wrap.innerHTML = `<div class="empty-note">No transactions logged for ${year} yet.</div>`; return; }
+  wrap.innerHTML = `<div class="log-list">` + rows.map((t,i)=>{
+    const idx = TRANSACTIONS.indexOf(t);
+    const changeCls = t.change >= 0 ? 'pos' : 'neg';
+    const changeTxt = (t.change>=0?'+':'') + t.change;
+    const thumb = t.photo ? `<img class="log-thumb" src="${t.photo}" onclick="showLogDetail(${idx})">` : `<div class="log-thumb-empty">No Bill</div>`;
+    return `<div class="log-entry">
+      ${thumb}
+      <div class="log-info">
+        <div class="l-top"><span>${t.item.replace(/</g,'&lt;')}</span><span class="log-change ${changeCls}">${changeTxt}</span></div>
+        <div class="l-meta">${t.date} · ${t.category} · ${t.block} / ${t.room} · Balance: ${t.qtyAfter}</div>
+        <div class="l-purpose">${t.purpose.replace(/</g,'&lt;')}</div>
+      </div>
+      <button class="export-btn" style="background:#fff;border:1px solid var(--line);color:var(--navy-deep); padding:6px 10px; font-size:11.5px; align-self:center;" onclick="showLogDetail(${idx})">👁 View</button>
+    </div>`;
+  }).join('') + `</div>`;
+}
+function showLogDetail(idx){
+  const t = TRANSACTIONS[idx];
+  if(!t) return;
+  const changeCls = t.change >= 0 ? 'pos' : 'neg';
+  const changeTxt = (t.change>=0?'+':'') + t.change;
+  const photoHtml = t.photo
+    ? `<img src="${t.photo}" style="width:100%; border-radius:10px; display:block; margin-bottom:14px;">`
+    : `<div style="background:var(--gold-light); color:#8A6417; border-radius:10px; padding:30px; text-align:center; margin-bottom:14px; font-size:13px;">No bill photo attached for this entry</div>`;
+  document.getElementById('photoZoomCard').innerHTML = `
+    <div style="background:linear-gradient(135deg,var(--navy),var(--navy-deep)); color:#fff; padding:14px 18px; border-radius:14px 14px 0 0; display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0; font-family:'Poppins',sans-serif; font-size:15px;">${t.item.replace(/</g,'&lt;')}</h3>
+      <span onclick="document.getElementById('photoZoom').classList.remove('show')" style="cursor:pointer; font-size:18px;">✕</span>
+    </div>
+    <div style="padding:18px;">
+      ${photoHtml}
+      <table style="width:100%; font-size:13px; border-collapse:collapse;">
+        <tr><td style="padding:5px 0; color:var(--muted); width:40%;">Date</td><td style="padding:5px 0; font-weight:600;">${t.date}</td></tr>
+        <tr><td style="padding:5px 0; color:var(--muted);">Category</td><td style="padding:5px 0; font-weight:600;">${t.category}</td></tr>
+        <tr><td style="padding:5px 0; color:var(--muted);">Block / Room</td><td style="padding:5px 0; font-weight:600;">${t.block} / ${t.room}</td></tr>
+        <tr><td style="padding:5px 0; color:var(--muted);">Quantity Change</td><td style="padding:5px 0;" class="log-change ${changeCls}"><b>${changeTxt}</b></td></tr>
+        <tr><td style="padding:5px 0; color:var(--muted);">Balance After</td><td style="padding:5px 0; font-weight:600;">${t.qtyAfter}</td></tr>
+        <tr><td style="padding:5px 0; color:var(--muted); vertical-align:top;">Purpose</td><td style="padding:5px 0; font-weight:600;">${t.purpose.replace(/</g,'&lt;')}</td></tr>
+      </table>
+    </div>`;
+  document.getElementById('photoZoom').classList.add('show');
+}
+
+function renderMain(){
+  state.search = document.getElementById('searchInput').value || '';
+  if(state.view==='dashboard') renderDashboard();
+  else if(state.view==='manage') renderManage();
+  else if(state.view==='log') renderLog();
+  else if(state.view==='blockedit') renderBlockEdit();
+  else renderOverview();
+}
+
+function renderAll(){
+  renderCatTabs();
+  renderStats();
+  renderGroupChips();
+  renderLocChips();
+  populateYearFilter();
+  document.getElementById('groupChips').style.display = state.view==='dashboard' ? 'none' : 'flex';
+  document.getElementById('locChips').style.display = state.view==='dashboard' ? 'none' : 'flex';
+  renderMain();
+}
+
+function printStockReport(){
+  let sections = '';
+  Object.keys(DATA).forEach(catName=>{
+    DATA[catName].groups.forEach(g=>{
+      const itemSet = [];
+      const seen = new Set();
+      g.locations.forEach(l=>l.items.forEach(i=>{
+        const key=i.name.toLowerCase();
+        if(!seen.has(key)){seen.add(key); itemSet.push(i.name);}
+      }));
+      if(itemSet.length===0) return;
+      let thead = '<tr><th>Item</th>' + g.locations.map(l=>`<th>${l.name}</th>`).join('') + '<th>Total</th></tr>';
+      let tbody = itemSet.map(item=>{
+        let total=0;
+        const cells = g.locations.map(l=>{
+          const f = l.items.find(i=>i.name.toLowerCase()===item.toLowerCase());
+          const q = f?Number(f.qty)||0:0; total+=q;
+          return `<td>${q||'—'}</td>`;
+        }).join('');
+        return `<tr><td class="itn">${item}</td>${cells}<td class="tot">${total}</td></tr>`;
+      }).join('');
+      const colTotals = g.locations.map(l=>l.items.reduce((s,i)=>s+(Number(i.qty)||0),0));
+      const grand = colTotals.reduce((a,b)=>a+b,0);
+      let tfoot = '<tr><td class="itn"><b>TOTAL</b></td>' + colTotals.map(t=>`<td><b>${t}</b></td>`).join('') + `<td class="tot"><b>${grand}</b></td></tr>`;
+      sections += `<h3>${catName} — ${g.name}</h3><table><thead>${thead}</thead><tbody>${tbody}</tbody><tfoot>${tfoot}</tfoot></table>`;
+    });
+  });
+  openPrintWindow('LGS JTI Junior Girls — Inventory Stock Report', sections, `Generated on ${new Date().toLocaleDateString()}`);
+}
+
+function printYearlyLog(){
+  const year = document.getElementById('yearFilter').value || String(new Date().getFullYear());
+  const rows = TRANSACTIONS.filter(t=>String(t.date||'').slice(0,4)===year).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  let body = rows.map(t=>`<tr><td>${t.date}</td><td>${t.category}</td><td>${t.block}</td><td>${t.room}</td><td>${t.item}</td><td>${t.change>=0?'+':''}${t.change}</td><td>${t.qtyAfter}</td><td>${t.purpose}</td></tr>`).join('');
+  if(!body) body = '<tr><td colspan="8" style="text-align:center;color:#888;">No transactions this year.</td></tr>';
+  const table = `<table><thead><tr><th>Date</th><th>Category</th><th>Block</th><th>Room</th><th>Item</th><th>Change</th><th>Balance</th><th>Purpose</th></tr></thead><tbody>${body}</tbody></table>`;
+  openPrintWindow(`LGS JTI Junior Girls — Transaction Log ${year}`, table, `Generated on ${new Date().toLocaleDateString()}`);
+}
+
+function openPrintWindow(title, bodyHtml, subtitle){
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>${title}</title><meta charset="UTF-8">
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif; padding:24px; color:#1E2430;}
+    h1{font-size:18px; margin:0 0 2px; color:#1F3864;}
+    .sub{font-size:12px; color:#666; margin-bottom:18px;}
+    h3{font-size:13px; color:#1F3864; margin:22px 0 6px; border-bottom:2px solid #C99B3F; padding-bottom:3px;}
+    table{border-collapse:collapse; width:100%; margin-bottom:10px; font-size:11px;}
+    th,td{border:1px solid #ccc; padding:5px 7px; text-align:center;}
+    th{background:#1F3864; color:#fff;}
+    td.itn{text-align:left; font-weight:bold;}
+    td.tot{background:#F3E3C0; font-weight:bold;}
+    @media print{ h3{page-break-after:avoid;} table{page-break-inside:auto;} tr{page-break-inside:avoid;} }
+  </style></head><body>
+  <h1>LGS JTI JUNIOR GIRLS</h1>
+  <div class="sub">${title.replace('LGS JTI Junior Girls — ','')} · ${subtitle}</div>
+  ${bodyHtml}
+  <script>window.onload = function(){ window.print(); };<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+function exportExcel(){
+  const wb = XLSX.utils.book_new();
+  Object.keys(DATA).forEach(catName=>{
+    DATA[catName].groups.forEach(g=>{
+      const itemSet = [];
+      const seen = new Set();
+      g.locations.forEach(l=>l.items.forEach(i=>{
+        const key=i.name.toLowerCase();
+        if(!seen.has(key)){seen.add(key); itemSet.push(i.name);}
+      }));
+      const header = ['Item', ...g.locations.map(l=>l.name), 'Total'];
+      const rows = itemSet.map(item=>{
+        let total=0;
+        const vals = g.locations.map(l=>{
+          const f = l.items.find(i=>i.name.toLowerCase()===item.toLowerCase());
+          const q = f?Number(f.qty)||0:0; total+=q;
+          return q||'';
+        });
+        return [item, ...vals, total];
+      });
+      const totalsRow = ['TOTAL', ...g.locations.map(l=>l.items.reduce((s,i)=>s+(Number(i.qty)||0),0)), rows.reduce((s,r)=>s+(r[r.length-1]||0),0)];
+      const aoa = [ [`LGS JTI JUNIOR GIRLS - ${catName}`], [g.name], header, ...rows, totalsRow ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      let sheetName = (catName.slice(0,3)+'-'+g.name).replace(/[\\/*?:\[\]]/g,'').slice(0,31);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName || 'Sheet');
+    });
+  });
+  XLSX.writeFile(wb, 'LGS_JTI_Inventory_Export.xlsx');
+}
+
+function importExcel(file){
+  if(!file) return;
+  if(!confirm('Import this Excel file? This will REPLACE all current dashboard data with what is in the file.')){
+    document.getElementById('importFile').value='';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const newData = {};
+      wb.SheetNames.forEach(sheetName=>{
+        const ws = wb.Sheets[sheetName];
+        const aoa = XLSX.utils.sheet_to_json(ws, {header:1, blankrows:false});
+        if(aoa.length < 3) return;
+        const titleRow = String(aoa[0][0] || '');
+        const groupName = String(aoa[1][0] || sheetName);
+        const headerRow = aoa[2].map(h=>String(h||'').trim());
+        let catName = titleRow.includes(' - ') ? titleRow.split(' - ').slice(1).join(' - ').trim() : titleRow.trim();
+        if(!catName) catName = sheetName;
+        if(headerRow.length < 2) return;
+        const locNames = headerRow.slice(1, headerRow.length-1);
+        const locations = locNames.map(n=>({name:n, items:[]}));
+        for(let r=3; r<aoa.length; r++){
+          const row = aoa[r];
+          if(!row || !row[0]) continue;
+          const itemName = String(row[0]).trim();
+          if(itemName.toUpperCase()==='TOTAL') continue;
+          for(let c=0; c<locNames.length; c++){
+            const val = row[c+1];
+            const qty = parseInt(val,10);
+            if(!isNaN(qty) && qty>0){
+              locations[c].items.push({name:itemName, qty});
+            }
+          }
+        }
+        if(!newData[catName]) newData[catName] = {groups:[]};
+        newData[catName].groups.push({name:groupName, locations});
+      });
+      if(Object.keys(newData).length===0){ alert('Could not read any valid data from this file. Please use a file exported from this dashboard.'); return; }
+      DATA = newData;
+      state.cat = Object.keys(DATA)[0];
+      state.groupIdx = 0; state.locIdx = 0;
+      saveData();
+      renderAll();
+      alert('Import successful!');
+    }catch(err){
+      console.error(err);
+      alert('Could not read this file. Please make sure it is an Excel file exported from this dashboard.');
+    }
+    document.getElementById('importFile').value='';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ---- Users / Login / Roles ----
+const USERS_SHEET_API = SHEET_API + '?sheet=Users';
+const SESSION_KEY = 'lgs-jti-session-v1';
+// Fallback bootstrap admin, used only if the "Users" sheet tab is empty/missing.
+// Add real accounts to a "Users" tab in the Google Sheet with columns: Username, Password, Role, Name
+const DEFAULT_USERS = [
+  { Username:'admin', Password:'admin123', Role:'admin', Name:'Admin' }
+];
+let CURRENT_USER = null;
+
+function isAdmin(){ return CURRENT_USER && CURRENT_USER.role === 'admin'; }
+
+function loadSession(){
+  try{
+    const s = localStorage.getItem(SESSION_KEY);
+    if(s) CURRENT_USER = JSON.parse(s);
+  }catch(e){}
+}
+
+function renderUserBadge(){
+  const el = document.getElementById('userBadge');
+  if(!el || !CURRENT_USER) return;
+  el.style.display = 'flex';
+  const manageLink = isAdmin() ? `<span class="logout-link" onclick="openUserManager()">Manage Users</span>` : '';
+  el.innerHTML = `<b>${CURRENT_USER.name.replace(/</g,'&lt;')}</b><span class="role-tag">${CURRENT_USER.role}</span>${manageLink}<span class="logout-link" onclick="logout()">Logout</span>`;
+}
+
+async function doLogin(){
+  const uEl = document.getElementById('loginUsername');
+  const pEl = document.getElementById('loginPassword');
+  const errEl = document.getElementById('loginError');
+  const u = uEl.value.trim();
+  const p = pEl.value;
+  errEl.textContent = '';
+  if(!u || !p){ errEl.textContent = 'Please enter username and password.'; return; }
+
+  let users = DEFAULT_USERS;
+  try{
+    const res = await fetch(USERS_SHEET_API);
+    if(res.ok){
+      const rows = await res.json();
+      if(Array.isArray(rows) && rows.length > 0) users = rows;
+    }
+  }catch(e){ /* fall back to DEFAULT_USERS if the Users sheet can't be reached */ }
+
+  const match = users.find(r => String(r.Username||'').trim().toLowerCase() === u.toLowerCase() && String(r.Password||'') === p);
+  if(!match){ errEl.textContent = 'Incorrect username or password.'; return; }
+
+  CURRENT_USER = {
+    username: String(match.Username).trim(),
+    role: String(match.Role||'electrician').trim().toLowerCase(),
+    name: String(match.Name||match.Username).trim()
+  };
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify(CURRENT_USER)); }catch(e){}
+  document.getElementById('loginOverlay').style.display = 'none';
+  startApp();
+}
+
+function logout(){
+  try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+  location.reload();
+}
+
+let USERS_CACHE = [];
+
+async function fetchUsersList(){
+  try{
+    const res = await fetch(USERS_SHEET_API);
+    if(res.ok){
+      const rows = await res.json();
+      if(Array.isArray(rows)) return rows;
+    }
+  }catch(e){}
+  return [];
+}
+
+async function openUserManager(){
+  if(!isAdmin()) return;
+  document.getElementById('userMgmtModal').classList.add('show');
+  document.getElementById('userMgmtError').style.display = 'none';
+  document.getElementById('newUserName').value = '';
+  document.getElementById('newUserUsername').value = '';
+  document.getElementById('newUserPassword').value = '';
+  document.getElementById('newUserRole').value = 'electrician';
+  await refreshUserManagerList();
+}
+
+async function refreshUserManagerList(){
+  const listEl = document.getElementById('userMgmtList');
+  listEl.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">Loading...</div>';
+  USERS_CACHE = await fetchUsersList();
+  if(USERS_CACHE.length === 0){
+    listEl.innerHTML = `<div style="font-size:12.5px; color:var(--muted);">No users in the sheet yet — using the default fallback login (admin / admin123). Add your first account below.</div>`;
+    return;
+  }
+  listEl.innerHTML = USERS_CACHE.map(u=>{
+    const uname = String(u.Username||'').trim();
+    const role = String(u.Role||'').trim();
+    const name = String(u.Name||uname).trim();
+    return `<div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border:1px solid var(--line); border-radius:9px; font-size:13px;">
+      <div><b>${name.replace(/</g,'&lt;')}</b> <span style="color:var(--muted);">· ${uname.replace(/</g,'&lt;')} · ${role.replace(/</g,'&lt;')}</span></div>
+      <button class="del-btn" onclick="deleteUserRow('${uname.replace(/'/g,"\\'")}')" title="Remove user">✕</button>
+    </div>`;
+  }).join('');
+}
+
+async function submitNewUser(){
+  const errEl = document.getElementById('userMgmtError');
+  errEl.style.display = 'none';
+  const name = document.getElementById('newUserName').value.trim();
+  const username = document.getElementById('newUserUsername').value.trim();
+  const password = document.getElementById('newUserPassword').value;
+  const role = document.getElementById('newUserRole').value;
+  if(!name || !username || !password){
+    errEl.textContent = 'Please fill in name, username and password.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if(USERS_CACHE.some(u=>String(u.Username||'').trim().toLowerCase()===username.toLowerCase())){
+    errEl.textContent = 'This username already exists. Choose a different one.';
+    errEl.style.display = 'block';
+    return;
+  }
+  try{
+    const res = await fetch(USERS_SHEET_API, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({data:[{ Username: username, Password: password, Role: role, Name: name }]})
+    });
+    if(!res.ok) throw new Error('write failed');
+    await refreshUserManagerList();
+    document.getElementById('newUserName').value = '';
+    document.getElementById('newUserUsername').value = '';
+    document.getElementById('newUserPassword').value = '';
+  }catch(e){
+    errEl.textContent = 'Could not save to the Google Sheet. Check your internet connection and try again.';
+    errEl.style.display = 'block';
+  }
+}
+
+async function deleteUserRow(username){
+  if(!confirm(`Remove user "${username}"? They will no longer be able to log in.`)) return;
+  const admins = USERS_CACHE.filter(u=>String(u.Role||'').trim().toLowerCase()==='admin');
+  const target = USERS_CACHE.find(u=>String(u.Username||'').trim()===username);
+  if(target && String(target.Role||'').trim().toLowerCase()==='admin' && admins.length<=1){
+    alert('You cannot remove the last remaining Admin account.');
+    return;
+  }
+  try{
+    const res = await fetch(SHEET_API + '/Username/' + encodeURIComponent(username) + '?sheet=Users', { method:'DELETE' });
+    if(!res.ok) throw new Error('delete failed');
+    await refreshUserManagerList();
+  }catch(e){
+    alert('Could not remove this user. Check your internet connection and try again.');
+  }
+}
+
+function closeUserManager(){
+  document.getElementById('userMgmtModal').classList.remove('show');
+}
+
+async function startApp(){
+  renderUserBadge();
+  if(!isAdmin()){
+    const importBtn = document.getElementById('importBtn');
+    if(importBtn) importBtn.style.display = 'none';
+    const resetLink = document.querySelector('.footer-note .reset-link[onclick="resetData()"]');
+    if(resetLink) resetLink.style.display = 'none';
+  }
+  await loadData();
+  await loadLog();
+  state.cat = Object.keys(DATA)[0];
+  renderAll();
+}
+
+(function initLogin(){
+  loadSession();
+  document.getElementById('loginPassword').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+  document.getElementById('loginUsername').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+  if(CURRENT_USER){
+    document.getElementById('loginOverlay').style.display = 'none';
+    startApp();
+  }
+})();
+</script>
+</body>
+</html>
